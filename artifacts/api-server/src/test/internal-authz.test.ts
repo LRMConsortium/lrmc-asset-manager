@@ -419,6 +419,54 @@ describe("internal-tickets — access control", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Internal tickets — session role re-sync (demotion guard)
+//
+// requireAdmin calls isSessionStillValid() on every request, which re-reads
+// the user's role from the DB and syncs it onto req.session.role.  An admin
+// demoted in the DB must therefore lose access on their very next request —
+// no grace period, no need to invalidate the session cookie.
+// ---------------------------------------------------------------------------
+
+describe("internal-tickets routes — session role re-sync (demotion guard)", () => {
+  it(
+    "an admin demoted to member in the DB immediately loses access to PATCH /internal-tickets/:id",
+    async () => {
+      const member = await createMemberUser("ticket-demotion-member");
+      const admin = await createAdminUser("ticket-demotion-admin");
+
+      // Member creates a ticket so there is a real ID for the admin to patch.
+      const createRes = await member.agent
+        .post("/api/internal-tickets")
+        .send({ department: "support", subject: "Demotion test ticket", description: "Details", priority: "normal" });
+      expect(createRes.status).toBe(201);
+      const ticketId: number = createRes.body.id;
+
+      // Confirm access while still an admin.
+      const before = await admin.agent
+        .patch(`/api/internal-tickets/${ticketId}`)
+        .send({ status: "in_progress" });
+      expect(before.status, "admin should have access before demotion").toBe(200);
+
+      // Revoke admin role directly in the DB (simulates demotion by another
+      // admin or a security response action, without touching the session cookie).
+      await db
+        .update(usersTable)
+        .set({ role: "member" })
+        .where(eq(usersTable.id, admin.id));
+
+      // Same session cookie, same agent — role re-sync must now return 403.
+      const after = await admin.agent
+        .patch(`/api/internal-tickets/${ticketId}`)
+        .send({ status: "closed" });
+      expect(
+        after.status,
+        "demoted admin's existing session must be rejected immediately on PATCH /internal-tickets/:id",
+      ).toBe(403);
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------
 // Internal tickets — deleted-user session guard
 //
 // isSessionStillValid() queries the DB for the user row on every request.
