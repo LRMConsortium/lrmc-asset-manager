@@ -401,6 +401,62 @@ describe("digital-products checkout — pending duplicate guard", () => {
     expect(res.status).toBe(409);
     expect(res.body.error).toMatch(/already in progress/i);
   });
+
+  it("guest buyer is blocked via email: first checkout succeeds, second returns 409 end-to-end", async () => {
+    // Exercises the full API flow rather than a direct DB insert: the first
+    // POST /checkout creates a pending purchase row, and the second call for
+    // the same email on the same product must be rejected with 409.
+    const seller = await createMemberUser("dp-co-dup-e2e-seller");
+    const product = await createProduct(seller.agent);
+
+    const buyerEmail = "dup-e2e-guest@example.com";
+
+    // First checkout: should succeed (mock Stripe returns a checkout URL).
+    const firstRes = await anonymousAgent()
+      .post(`/api/digital-products/${product.id}/checkout`)
+      .send({ buyerEmail });
+
+    expect(firstRes.status).toBe(200);
+    expect(firstRes.body.checkoutUrl).toBeTruthy();
+
+    // Second checkout for the same email and product: must be rejected.
+    const secondRes = await anonymousAgent()
+      .post(`/api/digital-products/${product.id}/checkout`)
+      .send({ buyerEmail });
+
+    expect(secondRes.status).toBe(409);
+    expect(secondRes.body.error).toMatch(/already in progress/i);
+  });
+
+  it("logged-in buyer is blocked by userId, not just email: a pending row keyed to their account blocks any email", async () => {
+    // When a buyer is authenticated the duplicate guard uses req.session.userId
+    // (not buyerEmail) as the lookup key.  A pending purchase row for the same
+    // userId must block a second checkout request even if the buyer supplies a
+    // different email address.
+    const seller = await createMemberUser("dp-co-dup-uid-seller");
+    const buyer = await createMemberUser("dp-co-dup-uid-buyer");
+    const product = await createProduct(seller.agent);
+
+    // Insert a pending purchase row tied to the buyer's account ID with a
+    // placeholder email that differs from what they will send in the second request.
+    await db.insert(digitalProductPurchasesTable).values({
+      productId: product.id,
+      buyerId: buyer.id,
+      buyerEmail: "original-email@example.com",
+      amountCents: product.priceCents ?? 1500,
+      stripeCheckoutSessionId: `cs_test_uid_dup_guard_${crypto.randomUUID()}`,
+      status: "pending",
+    });
+
+    // Attempt a second checkout from the same authenticated session.
+    // Using a *different* email ensures the block is driven by userId, not email.
+    const res = await buyer.agent
+      .post(`/api/digital-products/${product.id}/checkout`)
+      .send({ buyerEmail: "different-email@example.com" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/already in progress/i);
+  });
 });
 
 describe("digital-products webhook — Stripe fulfillment", () => {
