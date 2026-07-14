@@ -2,7 +2,30 @@ import { describe, it, expect, vi } from "vitest";
 import { db, digitalProductsTable, digitalProductPurchasesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { createMemberUser, createAdminUser, anonymousAgent } from "./helpers";
-import { getUncachableStripeClient } from "../lib/stripeClient";
+import { getUncachableStripeClient, getStripeSync } from "../lib/stripeClient";
+
+// Prevent real email delivery in all tests in this file.  The email module is
+// NOT stubbed globally in setup.ts (only stripeClient and digitalProductStripeSync
+// are), so we stub it here.  Any test that needs to assert on email delivery can
+// override individual spies via vi.mocked().mockResolvedValueOnce().
+vi.mock("../lib/email", () => ({
+  sendEmail: vi.fn().mockResolvedValue(undefined),
+  digitalProductDeliveryEmailContent: vi.fn().mockReturnValue({
+    subject: "Your purchase",
+    html: "<p>Thanks</p>",
+    text: "Thanks",
+  }),
+  verificationEmailContent: vi.fn().mockReturnValue({
+    subject: "Verify",
+    html: "<p>Verify</p>",
+    text: "Verify",
+  }),
+  passwordResetEmailContent: vi.fn().mockReturnValue({
+    subject: "Reset",
+    html: "<p>Reset</p>",
+    text: "Reset",
+  }),
+}));
 
 async function createProduct(
   agent: Awaited<ReturnType<typeof createMemberUser>>["agent"],
@@ -377,5 +400,150 @@ describe("digital-products checkout — pending duplicate guard", () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error).toMatch(/already in progress/i);
+  });
+});
+
+describe("digital-products webhook — Stripe fulfillment", () => {
+  it("checkout.session.completed flips the purchase status to 'paid' and returns 200", async () => {
+    // Critical path: the checkout endpoint creates a 'pending' purchase row, but
+    // the buyer is only truly fulfilled once Stripe fires checkout.session.completed
+    // and the webhook handler calls fulfillDigitalProductCheckout.  This test
+    // verifies that end-to-end path: POST /api/stripe/webhook → DB row = 'paid'.
+    const seller = await createMemberUser("dp-wh-fulfill-seller");
+    const product = await createProduct(seller.agent);
+
+    const buyerEmail = "wh-fulfill-buyer@example.com";
+    const sessionId = `cs_test_webhook_fulfill_${crypto.randomUUID()}`;
+
+    // Pre-insert a pending purchase row — mirrors what POST /checkout creates
+    // before the buyer completes payment.
+    const [pendingPurchase] = await db
+      .insert(digitalProductPurchasesTable)
+      .values({
+        productId: product.id,
+        buyerId: null,
+        buyerEmail,
+        amountCents: 1500,
+        stripeCheckoutSessionId: sessionId,
+        status: "pending",
+      })
+      .returning();
+
+    // --- Stub the three external dependencies of WebhookHandlers.processWebhook ---
+
+    // 1. getManagedWebhookSecret() reads from stripe._managed_webhooks via db.execute.
+    //    Return a plausible-looking fake secret so the handler doesn't bail early.
+    const executeSpy = vi.spyOn(db, "execute").mockResolvedValueOnce({
+      rows: [{ secret: "whsec_test_fake_secret_for_unit_test" }],
+    } as never);
+
+    // 2. getStripeSync().processWebhook() — the generic schema-sync step.
+    //    Stub it to a no-op so it doesn't try to reach the live Stripe network.
+    vi.mocked(getStripeSync).mockResolvedValueOnce({
+      processWebhook: vi.fn().mockResolvedValue(undefined),
+    } as never);
+
+    // 3. getUncachableStripeClient() is used both to call constructEventAsync
+    //    (signature verification) and potentially other Stripe calls.
+    //    Return a fake event whose session ID matches our pending purchase row.
+    const fakeCompletedSession = {
+      id: sessionId,
+      object: "checkout.session" as const,
+      amount_total: 1500,
+      payment_intent: "pi_test_wh_fulfill_pi",
+      metadata: {
+        digitalProductId: String(product.id),
+        buyerEmail,
+      },
+    };
+
+    vi.mocked(getUncachableStripeClient).mockResolvedValueOnce({
+      checkout: {
+        sessions: {
+          create: vi.fn(),
+          expire: vi.fn(),
+        },
+      },
+      webhooks: {
+        constructEventAsync: vi.fn().mockResolvedValue({
+          type: "checkout.session.completed",
+          data: { object: fakeCompletedSession },
+        }),
+      },
+    } as never);
+
+    // The webhook route requires the raw body as a Buffer (express.raw middleware).
+    // Supertest sends a Buffer with the matching Content-Type header.
+    const rawPayload = Buffer.from(
+      JSON.stringify({ type: "checkout.session.completed", data: { object: fakeCompletedSession } }),
+    );
+
+    const res = await anonymousAgent()
+      .post("/api/stripe/webhook")
+      .set("Content-Type", "application/json")
+      .set("stripe-signature", "t=1000000000,v1=fakesig")
+      .send(rawPayload);
+
+    // Stripe requires a 2xx response or it will retry the webhook.
+    expect(res.status).toBe(200);
+    expect(res.body.received).toBe(true);
+
+    // The critical assertion: the purchase row must now be 'paid'.
+    const [fulfilledPurchase] = await db
+      .select()
+      .from(digitalProductPurchasesTable)
+      .where(eq(digitalProductPurchasesTable.id, pendingPurchase.id));
+
+    expect(fulfilledPurchase.status).toBe("paid");
+    expect(fulfilledPurchase.stripePaymentIntentId).toBe("pi_test_wh_fulfill_pi");
+    expect(fulfilledPurchase.fulfilledAt).not.toBeNull();
+
+    executeSpy.mockRestore();
+  });
+
+  it("checkout.session.completed for an unknown session ID returns 200 without crashing", async () => {
+    // The webhook handler must always return 200 to Stripe, even when the
+    // session ID doesn't match any purchase row (e.g. a session from a
+    // membership flow or a re-delivery after a data migration).
+    const unknownSessionId = `cs_test_unknown_${crypto.randomUUID()}`;
+
+    const executeSpy = vi.spyOn(db, "execute").mockResolvedValueOnce({
+      rows: [{ secret: "whsec_test_fake_secret_for_unit_test" }],
+    } as never);
+
+    vi.mocked(getStripeSync).mockResolvedValueOnce({
+      processWebhook: vi.fn().mockResolvedValue(undefined),
+    } as never);
+
+    vi.mocked(getUncachableStripeClient).mockResolvedValueOnce({
+      checkout: { sessions: { create: vi.fn(), expire: vi.fn() } },
+      webhooks: {
+        constructEventAsync: vi.fn().mockResolvedValue({
+          type: "checkout.session.completed",
+          data: {
+            object: {
+              id: unknownSessionId,
+              object: "checkout.session" as const,
+              amount_total: 999,
+              payment_intent: null,
+              metadata: {},
+            },
+          },
+        }),
+      },
+    } as never);
+
+    const rawPayload = Buffer.from(JSON.stringify({ type: "checkout.session.completed" }));
+
+    const res = await anonymousAgent()
+      .post("/api/stripe/webhook")
+      .set("Content-Type", "application/json")
+      .set("stripe-signature", "t=1000000000,v1=fakesig")
+      .send(rawPayload);
+
+    // Must be 2xx — Stripe will retry on any non-2xx.
+    expect(res.status).toBe(200);
+
+    executeSpy.mockRestore();
   });
 });
