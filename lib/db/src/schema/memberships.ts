@@ -17,6 +17,8 @@ export const membershipsTable = pgTable("memberships", {
   // immediately on creation since there's nothing to charge.
   paymentStatus: text("payment_status").notNull().default("unpaid"), // unpaid | paid
   stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+  /** Transaction reference stored when a Flutterwave mobile money checkout is initiated */
+  flutterwaveRef: text("flutterwave_ref"),
   // KYC gate: even after paying, the member's area stays read-only until an
   // admin approves this. "not_submitted" -> "pending" -> approved/rejected.
   // A rejected member can resubmit, which resets this back to "pending".

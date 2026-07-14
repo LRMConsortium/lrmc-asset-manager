@@ -16,6 +16,7 @@ import internalRouter from "./internal";
 import assetsRouter from "./assets";
 import dashboardRouter from "./dashboard";
 import settingsRouter from "./settings";
+import flutterwaveRouter from "./flutterwave";
 
 const router: IRouter = Router();
 
@@ -36,5 +37,6 @@ router.use(internalRouter);
 router.use(assetsRouter);
 router.use(dashboardRouter);
 router.use(settingsRouter);
+router.use(flutterwaveRouter);
 
 export default router;

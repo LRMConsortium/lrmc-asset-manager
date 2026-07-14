@@ -26,6 +26,11 @@ import {
   createMembershipCheckoutSession,
   getMembershipFeeCents,
 } from "../lib/membershipStripe";
+import {
+  createFlutterwavePaymentLink,
+  isFlutterwaveConfigured,
+} from "../lib/flutterwaveClient";
+import { usersTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -219,6 +224,98 @@ router.post("/memberships/:id/checkout", requireAuth, async (req, res): Promise<
     .where(eq(membershipsTable.id, membership.id));
 
   res.json(CheckoutMembershipResponse.parse({ checkoutUrl }));
+});
+
+/**
+ * POST /memberships/:id/mobile-money-checkout
+ * Initiates a Flutterwave mobile-money payment for the membership fee.
+ * Returns { checkoutUrl } pointing to Flutterwave's hosted checkout page,
+ * which lists mobile money networks (Ghana, Uganda, Francophone WA, M-Pesa)
+ * as the primary option.
+ */
+router.post("/memberships/:id/mobile-money-checkout", requireAuth, async (req, res): Promise<void> => {
+  if (!isFlutterwaveConfigured()) {
+    res.status(503).json({ error: "Mobile money payments are not yet configured. Please contact support." });
+    return;
+  }
+
+  const params = CheckoutMembershipParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [membership] = await db
+    .select()
+    .from(membershipsTable)
+    .where(eq(membershipsTable.id, params.data.id));
+
+  if (!membership) {
+    res.status(404).json({ error: "Membership not found" });
+    return;
+  }
+
+  if (!isOwnerOrAdmin(req, membership.userId)) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  if (membership.paymentStatus === "paid") {
+    res.status(409).json({ error: "Membership fee already paid" });
+    return;
+  }
+
+  // Fetch the user's name and phone for the Flutterwave customer object.
+  const [user] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.id, membership.userId));
+
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  const feeCents = getMembershipFeeCents(membership.type);
+  if (feeCents === 0) {
+    // Free tier — mark paid immediately without going through Flutterwave.
+    await db
+      .update(membershipsTable)
+      .set({ paymentStatus: "paid" })
+      .where(eq(membershipsTable.id, membership.id));
+    res.json({ checkoutUrl: null, alreadyFree: true });
+    return;
+  }
+
+  // Unique transaction reference stored on the membership row so the webhook
+  // can find it when Flutterwave confirms the payment.
+  const txRef = `LRMC-MEM-${membership.id}-${Date.now()}`;
+
+  // Use the phone from the request body if provided (member may want to pay
+  // from a different number); fall back to the registered phone.
+  const phone = (req.body?.phone as string | undefined) ?? user.phone ?? "";
+
+  const { getWebBaseUrl } = await import("../lib/urls");
+  const redirectUrl = `${getWebBaseUrl()}/memberships?checkout=success&source=flutterwave`;
+
+  const checkoutUrl = await createFlutterwavePaymentLink({
+    txRef,
+    amountUsd: feeCents / 100,
+    customerEmail: user.email,
+    customerName: user.fullName,
+    customerPhone: phone,
+    description: `LRMC ${membership.type} membership fee`,
+    redirectUrl,
+    meta: { membership_id: String(membership.id) },
+  });
+
+  // Persist txRef so the webhook can match the payment back to this membership.
+  await db
+    .update(membershipsTable)
+    .set({ flutterwaveRef: txRef })
+    .where(eq(membershipsTable.id, membership.id));
+
+  res.json({ checkoutUrl });
 });
 
 router.post("/memberships/:id/kyc", requireAuth, async (req, res): Promise<void> => {

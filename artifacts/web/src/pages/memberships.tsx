@@ -21,8 +21,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useEffect, useState } from "react"
 import { useSearch } from "wouter"
-import { formatMoney, formatDate } from "@/lib/utils"
-import { Loader2, ShieldCheck, XCircle } from "lucide-react"
+import { formatDate } from "@/lib/utils"
+import { Loader2, ShieldCheck, XCircle, Smartphone, CreditCard } from "lucide-react"
 
 export default function Memberships() {
   const { data: user } = useGetCurrentUser()
@@ -50,7 +50,7 @@ function AdminMembershipView() {
   const queryClient = useQueryClient()
   const { toast } = useToast()
 
-  const handleUpdateStatus = (id: number, status: string) => {
+  const handleUpdateStatus = (id: number, status: "pending" | "active" | "rejected" | "suspended") => {
     updateMembership.mutate({ id, data: { status } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListMembershipsQueryKey() })
@@ -90,7 +90,7 @@ function AdminMembershipView() {
             <TableRow key={m.id}>
               <TableCell className="font-mono text-xs">{m.userId}</TableCell>
               <TableCell className="capitalize font-semibold">{m.type}</TableCell>
-              <TableCell>{formatMoney(m.feePaidCents)}</TableCell>
+              <TableCell>{m.feePaidCents > 0 ? `${(m.feePaidCents / 100).toFixed(2)}` : "—"}</TableCell>
               <TableCell>
                 <Badge variant={m.paymentStatus === 'paid' ? 'default' : 'secondary'}>{m.paymentStatus}</Badge>
               </TableCell>
@@ -154,18 +154,6 @@ function MemberMembershipView() {
 
   if (isLoading) return <div className="animate-pulse h-64 bg-muted rounded"></div>
 
-  const handlePay = () => {
-    if (!myMembership || !user) return
-    checkout.mutate({ id: myMembership.id, data: { buyerEmail: user.email } }, {
-      onSuccess: (session) => {
-        window.location.href = session.checkoutUrl
-      },
-      onError: () => {
-        toast({ title: "Couldn't start checkout", description: "Please try again.", variant: "destructive" })
-      }
-    })
-  }
-
   return (
     <div className="bg-card border rounded-lg p-6">
       {myMembership ? (
@@ -192,17 +180,13 @@ function MemberMembershipView() {
             </div>
           </div>
 
-          {myMembership.paymentStatus === "unpaid" && (
-            <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-3">
-              <h3 className="font-semibold">Membership fee required</h3>
-              <p className="text-sm text-muted-foreground">
-                Pay your membership fee to continue to identity verification and unlock the member's area.
-              </p>
-              <Button onClick={handlePay} disabled={checkout.isPending}>
-                {checkout.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                Pay membership fee
-              </Button>
-            </div>
+          {myMembership.paymentStatus === "unpaid" && user && (
+            <MembershipPaymentSection membershipId={myMembership.id} defaultPhone={user.phone ?? ""} onCardPay={() => {
+              checkout.mutate({ id: myMembership.id, data: { buyerEmail: user.email } }, {
+                onSuccess: (session) => { window.location.href = session.checkoutUrl },
+                onError: () => toast({ title: "Couldn't start checkout", variant: "destructive" })
+              })
+            }} cardPending={checkout.isPending} />
           )}
 
           {myMembership.paymentStatus === "paid" && myMembership.kycStatus !== "approved" && (
@@ -221,6 +205,107 @@ function MemberMembershipView() {
           <ApplyMembershipDialog />
         </div>
       )}
+    </div>
+  )
+}
+
+/** Mobile money (primary) + card (secondary) payment section shown when fee is unpaid. */
+function MembershipPaymentSection({
+  membershipId,
+  defaultPhone,
+  onCardPay,
+  cardPending,
+}: {
+  membershipId: number
+  defaultPhone: string
+  onCardPay: () => void
+  cardPending: boolean
+}) {
+  const [phone, setPhone] = useState(defaultPhone)
+  const [loading, setLoading] = useState(false)
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  const handleMobileMoney = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/memberships/${membershipId}/mobile-money-checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ phone }),
+      })
+      const data = await res.json() as { checkoutUrl?: string; alreadyFree?: boolean; error?: string }
+
+      if (!res.ok) {
+        toast({ title: data.error ?? "Couldn't start mobile money checkout", variant: "destructive" })
+        return
+      }
+
+      if (data.alreadyFree) {
+        // Free tier marked paid immediately — refresh membership state
+        queryClient.invalidateQueries({ queryKey: getGetMyMembershipQueryKey() })
+        toast({ title: "Membership activated", description: "Free tier — no payment needed." })
+        return
+      }
+
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl
+      }
+    } catch {
+      toast({ title: "Network error — please try again.", variant: "destructive" })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-4">
+      <div>
+        <h3 className="font-semibold">Membership fee required</h3>
+        <p className="text-sm text-muted-foreground mt-1">
+          Pay your membership fee to continue to identity verification and unlock the member's area.
+        </p>
+      </div>
+
+      {/* ── Mobile money (primary) ── */}
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium flex items-center gap-1.5">
+            <Smartphone className="h-3.5 w-3.5" /> Mobile money number
+          </label>
+          <Input
+            value={phone}
+            onChange={e => setPhone(e.target.value)}
+            placeholder="+220 123 4567"
+            className="max-w-xs"
+          />
+          <p className="text-xs text-muted-foreground">
+            You'll be prompted on this number to approve the payment.
+          </p>
+        </div>
+        <Button
+          onClick={handleMobileMoney}
+          disabled={loading || !phone}
+          className="bg-emerald-600 hover:bg-emerald-700 gap-2"
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}
+          Pay with Mobile Money
+        </Button>
+      </div>
+
+      {/* ── Card (secondary) ── */}
+      <div className="pt-1 border-t border-primary/10">
+        <button
+          type="button"
+          onClick={onCardPay}
+          disabled={cardPending}
+          className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-50"
+        >
+          {cardPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CreditCard className="h-3.5 w-3.5" />}
+          Pay by card instead
+        </button>
+      </div>
     </div>
   )
 }
