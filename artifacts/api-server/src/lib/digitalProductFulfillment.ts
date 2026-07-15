@@ -5,6 +5,45 @@ import { sendEmail, digitalProductDeliveryEmailContent } from "./email";
 import { logger } from "./logger";
 
 /**
+ * Clears a stale pending purchase row when its Stripe Checkout session has
+ * expired (i.e. the buyer closed the tab without completing payment).
+ *
+ * Without cleanup the duplicate-checkout guard would block every subsequent
+ * attempt for the same product, permanently locking out the buyer.
+ *
+ * Idempotent: safe to call more than once — it only transitions rows that are
+ * still in `pending`; rows already `paid` or `failed` are left untouched.
+ */
+export async function expireDigitalProductCheckout(
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  const updated = await db
+    .update(digitalProductPurchasesTable)
+    .set({ status: "failed" })
+    .where(
+      and(
+        eq(digitalProductPurchasesTable.stripeCheckoutSessionId, session.id),
+        eq(digitalProductPurchasesTable.status, "pending"),
+      ),
+    )
+    .returning();
+
+  if (updated.length === 0) {
+    // Either the session was already cleaned up, or the buyer completed
+    // payment before the expiry event fired.  Neither case is an error.
+    logger.info(
+      { sessionId: session.id },
+      "checkout.session.expired: no pending purchase row found (already paid or previously expired)",
+    );
+  } else {
+    logger.info(
+      { sessionId: session.id, purchaseId: updated[0].id },
+      "checkout.session.expired: pending purchase row marked failed — buyer may retry",
+    );
+  }
+}
+
+/**
  * Marks a digital-product purchase as paid and emails the buyer their
  * deliverable. Idempotent: safe to call more than once for the same
  * checkout session (Stripe retries webhooks, and this can also run from a

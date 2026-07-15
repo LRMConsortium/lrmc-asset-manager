@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { getStripeSync, getUncachableStripeClient } from "./stripeClient";
-import { fulfillDigitalProductCheckout } from "./digitalProductFulfillment";
+import { fulfillDigitalProductCheckout, expireDigitalProductCheckout } from "./digitalProductFulfillment";
 import { fulfillMembershipCheckout } from "./membershipFulfillment";
 import { logger } from "./logger";
 
@@ -74,6 +74,14 @@ export class WebhookHandlers {
       const session = event.data.object;
       await fulfillDigitalProductCheckout(session);
       await fulfillMembershipCheckout(session);
+    }
+
+    if (event.type === "checkout.session.expired") {
+      // A buyer abandoned (or never completed) a Stripe Checkout session.
+      // Mark the corresponding pending purchase row as failed so the
+      // duplicate-checkout guard doesn't permanently block them from retrying.
+      const session = event.data.object;
+      await expireDigitalProductCheckout(session);
     }
   }
 }

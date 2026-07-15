@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
-import { db, digitalProductsTable } from "@workspace/db";
+import { describe, it, expect, vi } from "vitest";
+import { db, digitalProductsTable, digitalProductPurchasesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { createMemberUser, createAdminUser, anonymousAgent } from "./helpers";
+import { expireDigitalProductCheckout } from "../lib/digitalProductFulfillment";
+import { getUncachableStripeClient } from "../lib/stripeClient";
+import type Stripe from "stripe";
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -561,6 +564,99 @@ describe("digital-products receipt price immutability", () => {
     // The buyer's receipt still shows what they actually paid — 999, not 1999
     expect(receipt.amountCents).toBe(999);
     expect(receipt.amountCents).not.toBe(patchRes.body.priceCents);
+  });
+});
+
+describe("digital-products abandoned checkout cleanup", () => {
+  it("allows a buyer to start a fresh checkout after their stale pending session is expired", async () => {
+    const seller = await createMemberUser("dp-expire-seller");
+    const buyer = await createMemberUser("dp-expire-buyer");
+
+    // Create a product backed by real Stripe catalog objects
+    const product = await createDigitalProduct(seller.agent);
+    const buyerEmail = buyer.email;
+
+    // Simulate an abandoned checkout: insert a pending purchase row directly,
+    // as the checkout handler would have done when the session was created.
+    const fakeSessionId = `cs_test_abandoned_${Date.now()}`;
+    await db.insert(digitalProductPurchasesTable).values({
+      productId: product.id,
+      buyerId: buyer.id,
+      buyerEmail,
+      amountCents: 999,
+      memberDiscountApplied: false,
+      stripeCheckoutSessionId: fakeSessionId,
+      status: "pending",
+    });
+
+    // The duplicate-checkout guard should block any retry while the row is pending.
+    const blockedRes = await buyer.agent
+      .post(`/api/digital-products/${product.id}/checkout`)
+      .send({ buyerEmail });
+    expect(blockedRes.status).toBe(409);
+    expect(blockedRes.body.error).toMatch(/already in progress/i);
+
+    // Stripe fires checkout.session.expired — simulate by calling the handler directly.
+    await expireDigitalProductCheckout({ id: fakeSessionId } as unknown as Stripe.Checkout.Session);
+
+    // The abandoned row must now be marked failed (not pending).
+    const [expiredRow] = await db
+      .select()
+      .from(digitalProductPurchasesTable)
+      .where(eq(digitalProductPurchasesTable.stripeCheckoutSessionId, fakeSessionId));
+    expect(expiredRow.status).toBe("failed");
+
+    // With the pending row cleared, the buyer should be able to start a fresh
+    // checkout for the same product and receive a new Stripe checkout URL.
+    // The global Stripe mock always returns the same session ID, so override it
+    // here with a unique ID to avoid a unique-constraint collision from a prior
+    // test that already inserted `cs_test_default_stubbed`.
+    const retrySessionId = `cs_test_retry_${Date.now()}`;
+    vi.mocked(getUncachableStripeClient).mockResolvedValueOnce({
+      checkout: {
+        sessions: {
+          create: vi.fn().mockResolvedValue({
+            id: retrySessionId,
+            url: `https://checkout.stripe.com/test/${retrySessionId}`,
+          }),
+          expire: vi.fn().mockResolvedValue({}),
+        },
+      },
+    } as never);
+
+    const retryRes = await buyer.agent
+      .post(`/api/digital-products/${product.id}/checkout`)
+      .send({ buyerEmail });
+    expect(retryRes.status).toBe(200);
+    expect(retryRes.body).toHaveProperty("checkoutUrl");
+  });
+
+  it("does not expire a row that was already paid (idempotency guard)", async () => {
+    const seller = await createMemberUser("dp-expire-paid-seller");
+    const buyer = await createMemberUser("dp-expire-paid-buyer");
+
+    const product = await createDigitalProduct(seller.agent);
+
+    // Insert a row that is already paid (e.g. buyer completed before expiry arrived)
+    const paidSessionId = `cs_test_paid_${Date.now()}`;
+    await db.insert(digitalProductPurchasesTable).values({
+      productId: product.id,
+      buyerId: buyer.id,
+      buyerEmail: buyer.email,
+      amountCents: 999,
+      memberDiscountApplied: false,
+      stripeCheckoutSessionId: paidSessionId,
+      status: "paid",
+    });
+
+    // Calling the expire handler must leave the paid row untouched.
+    await expireDigitalProductCheckout({ id: paidSessionId } as unknown as Stripe.Checkout.Session);
+
+    const [row] = await db
+      .select()
+      .from(digitalProductPurchasesTable)
+      .where(eq(digitalProductPurchasesTable.stripeCheckoutSessionId, paidSessionId));
+    expect(row.status).toBe("paid");
   });
 });
 
