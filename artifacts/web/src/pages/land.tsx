@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -14,13 +15,16 @@ import { useToast } from "@/hooks/use-toast"
 import { useState } from "react"
 import { formatUSD, formatGMD, formatDate } from "@/lib/utils"
 import { useExchangeRate } from "@/hooks/useExchangeRate"
-import { Map, MapPin } from "lucide-react"
+import { Map, MapPin, Search } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 export default function Land() {
   const { data: user } = useGetCurrentUser()
   const isAdmin = user?.role === "admin"
   
+  const [search, setSearch] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+
   return (
     <AppLayout>
       <div className="flex justify-between items-center mb-6">
@@ -31,8 +35,31 @@ export default function Land() {
         <AddLandDialog />
       </div>
 
+      <div className="flex flex-wrap gap-3 items-center mb-6">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search by title or location..." 
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9 w-full sm:w-64"
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="available">Available</SelectItem>
+            <SelectItem value="under_contract">Under Contract</SelectItem>
+            <SelectItem value="sold">Sold</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="space-y-8">
-        <LandListingsGrid />
+        <LandListingsGrid search={search} statusFilter={statusFilter} />
         
         {isAdmin && (
           <div className="mt-12">
@@ -45,10 +72,16 @@ export default function Land() {
   )
 }
 
-function LandListingsGrid() {
+function LandListingsGrid({ search, statusFilter }: { search: string, statusFilter: string }) {
   const { data: listings, isLoading } = useListLandListings({ query: { queryKey: getListLandListingsQueryKey() }})
   const { data: user } = useGetCurrentUser()
   const rate = useExchangeRate()
+
+  const filteredListings = listings?.filter(p => {
+    const matchSearch = p.title.toLowerCase().includes(search.toLowerCase()) || p.location.toLowerCase().includes(search.toLowerCase())
+    const matchStatus = statusFilter === "all" || p.status === statusFilter
+    return matchSearch && matchStatus
+  }) || []
 
   if (isLoading) return <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
     {[1,2,3].map(i => <div key={i} className="h-48 bg-muted rounded-xl"></div>)}
@@ -56,7 +89,7 @@ function LandListingsGrid() {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {listings?.map(plot => (
+      {filteredListings.map(plot => (
         <Card key={plot.id} className="overflow-hidden flex flex-col hover:border-emerald-600/50 transition-colors">
           <CardHeader className="pb-2 bg-emerald-900/5 border-b border-emerald-900/10">
             <div className="flex justify-between items-start">
@@ -99,8 +132,8 @@ function LandListingsGrid() {
           </CardFooter>
         </Card>
       ))}
-      {listings?.length === 0 && (
-        <div className="col-span-full py-12 text-center text-muted-foreground">No land listings available.</div>
+      {filteredListings.length === 0 && (
+        <div className="col-span-full py-12 text-center text-muted-foreground bg-card border rounded-lg">No land listings available.</div>
       )}
     </div>
   )

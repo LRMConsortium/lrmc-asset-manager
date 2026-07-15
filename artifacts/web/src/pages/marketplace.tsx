@@ -16,10 +16,15 @@ import { DigitalProductCheckoutDialog } from "@/components/DigitalProductCheckou
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useToast } from "@/hooks/use-toast"
+import { Search } from "lucide-react"
 
 export default function Marketplace() {
   const { data: user } = useGetCurrentUser()
   const isAdmin = user?.role === "admin"
+
+  const [physicalSearch, setPhysicalSearch] = useState("")
+  const [digitalSearch, setDigitalSearch] = useState("")
+  const [digitalCategory, setDigitalCategory] = useState("all")
 
   return (
     <AppLayout>
@@ -36,27 +41,62 @@ export default function Marketplace() {
           <TabsTrigger value="physical">Physical Goods</TabsTrigger>
           <TabsTrigger value="digital">Digital Products</TabsTrigger>
         </TabsList>
-        <TabsContent value="physical">
-          <PhysicalGoodsList />
+        <TabsContent value="physical" className="space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search items..." 
+                value={physicalSearch}
+                onChange={e => setPhysicalSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+          <PhysicalGoodsList search={physicalSearch} />
         </TabsContent>
-        <TabsContent value="digital">
-          <DigitalProductsList />
+        <TabsContent value="digital" className="space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search digital products..." 
+                value={digitalSearch}
+                onChange={e => setDigitalSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={digitalCategory} onValueChange={setDigitalCategory}>
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="property-owner">Property Owners</SelectItem>
+                <SelectItem value="seller">Sellers</SelectItem>
+                <SelectItem value="buyer">Buyers</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <DigitalProductsList search={digitalSearch} category={digitalCategory} />
         </TabsContent>
       </Tabs>
     </AppLayout>
   )
 }
 
-function PhysicalGoodsList() {
+function PhysicalGoodsList({ search }: { search: string }) {
   const { data: items, isLoading } = useListMarketplaceListings()
   const { data: user } = useGetCurrentUser()
   const rate = useExchangeRate()
+
+  const filteredItems = items?.filter(i => i.title.toLowerCase().includes(search.toLowerCase())) || []
 
   if (isLoading) return <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse"><div className="h-48 bg-muted rounded-xl"></div></div>
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {items?.map(item => (
+      {filteredItems.map(item => (
         <Card key={item.id} className="flex flex-col">
           <div className="h-32 bg-muted/30 flex items-center justify-center border-b">
             <Store className="h-8 w-8 text-muted-foreground/30" />
@@ -78,7 +118,7 @@ function PhysicalGoodsList() {
           </CardFooter>
         </Card>
       ))}
-      {items?.length === 0 && <div className="col-span-full py-8 text-center text-muted-foreground">No items listed.</div>}
+      {filteredItems.length === 0 && <div className="col-span-full py-8 text-center text-muted-foreground border rounded-lg bg-card">No items matching your search.</div>}
     </div>
   )
 }
@@ -89,11 +129,17 @@ const DIGITAL_PRODUCT_CATEGORIES = [
   { value: "buyer", label: "For Buyers" },
 ]
 
-function DigitalProductsList() {
+function DigitalProductsList({ search, category }: { search: string, category: string }) {
   const { data: products, isLoading } = useListDigitalProducts()
   const { data: user } = useGetCurrentUser()
   const isAdmin = user?.role === "admin"
   const rate = useExchangeRate()
+
+  const filteredProducts = products?.filter(p => {
+    const matchSearch = p.title.toLowerCase().includes(search.toLowerCase())
+    const matchCat = category === "all" || p.category === category
+    return matchSearch && matchCat
+  }) || []
 
   return (
     <div>
@@ -107,7 +153,7 @@ function DigitalProductsList() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse"><div className="h-48 bg-muted rounded-xl"></div></div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products?.map(p => (
+          {filteredProducts.map(p => (
             <Card key={p.id} className="flex flex-col border-primary/20">
               <CardContent className="p-6 flex-1">
                 <Badge className="mb-4">{p.category}</Badge>
@@ -121,7 +167,7 @@ function DigitalProductsList() {
               </CardFooter>
             </Card>
           ))}
-          {products?.length === 0 && <div className="col-span-full py-8 text-center text-muted-foreground">No digital products listed yet.</div>}
+          {filteredProducts.length === 0 && <div className="col-span-full py-8 text-center text-muted-foreground border rounded-lg bg-card">No digital products match your filters.</div>}
         </div>
       )}
     </div>

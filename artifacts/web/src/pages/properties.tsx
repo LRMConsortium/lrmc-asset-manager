@@ -14,11 +14,22 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useToast } from "@/hooks/use-toast"
 import { useState } from "react"
 import { formatMoney, formatDate } from "@/lib/utils"
-import { Building2, MapPin } from "lucide-react"
+import { Building2, MapPin, Search } from "lucide-react"
 
 export default function Properties() {
   const { data: properties, isLoading } = useListPropertyListings({}, { query: { queryKey: getListPropertyListingsQueryKey() }})
   const { data: user } = useGetCurrentUser()
+
+  const [search, setSearch] = useState("")
+  const [category, setCategory] = useState("all")
+  const [statusFilter, setStatusFilter] = useState("all")
+
+  const filteredProperties = properties?.filter(p => {
+    const matchSearch = p.title.toLowerCase().includes(search.toLowerCase()) || p.location.toLowerCase().includes(search.toLowerCase())
+    const matchCat = category === "all" || p.category === category
+    const matchStatus = statusFilter === "all" || p.status === statusFilter
+    return matchSearch && matchCat && matchStatus
+  }) || []
 
   return (
     <AppLayout>
@@ -30,16 +41,50 @@ export default function Properties() {
         <AddPropertyDialog />
       </div>
 
+      <div className="flex flex-wrap gap-3 items-center mb-6">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search by title or location..." 
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9 w-full sm:w-64"
+          />
+        </div>
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="house">House / Apt</SelectItem>
+            <SelectItem value="airbnb">Short-let / Airbnb</SelectItem>
+            <SelectItem value="commercial">Commercial</SelectItem>
+            <SelectItem value="vehicle">Vehicle</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="archived">Archived</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
           {[1,2,3].map(i => <div key={i} className="h-64 bg-muted rounded-xl"></div>)}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {properties?.map(p => (
+          {filteredProperties.map(p => (
             <PropertyCard key={p.id} property={p} isOwner={p.ownerId === user?.id} isAdmin={user?.role === 'admin'} />
           ))}
-          {properties?.length === 0 && (
+          {filteredProperties.length === 0 && (
             <div className="col-span-full py-12 text-center text-muted-foreground bg-card border rounded-lg">
               No property listings found.
             </div>
@@ -56,7 +101,7 @@ function PropertyCard({ property, isOwner, isAdmin }: { property: any, isOwner: 
   const { toast } = useToast()
 
   const setStatus = (status: string) => {
-    update.mutate({ id: property.id, data: { status } }, {
+    update.mutate({ id: property.id, data: { status: status as any } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListPropertyListingsQueryKey() })
         toast({ title: "Status updated" })
@@ -128,7 +173,7 @@ function AddPropertyDialog() {
       data: {
         title: values.title,
         location: values.location,
-        category: values.category,
+        category: values.category as any,
         priceCents: Math.floor(Number(values.priceAmount) * 100)
       }
     }, {

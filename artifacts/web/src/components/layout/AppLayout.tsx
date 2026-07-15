@@ -23,7 +23,8 @@ import { useLogout, useGetCurrentUser, useGetMyMembership, getGetMyMembershipQue
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
+import { ChevronUp } from "lucide-react"
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: user } = useGetCurrentUser()
@@ -34,6 +35,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: membership, isLoading: membershipLoading } = useGetMyMembership({
     query: { queryKey: getGetMyMembershipQueryKey(), retry: false },
   })
+
+  const [showScrollTop, setShowScrollTop] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const mainEl = mainRef.current
+    if (!mainEl) return
+    const handleScroll = () => {
+      setShowScrollTop(mainEl.scrollTop > 300)
+    }
+    mainEl.addEventListener('scroll', handleScroll)
+    return () => mainEl.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  const scrollToTop = () => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const handleLogout = () => {
     logout.mutate(undefined, {
@@ -136,7 +154,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto bg-background/50">
+      <main ref={mainRef} className="flex-1 overflow-y-auto bg-background/50 relative">
+        {showScrollTop && (
+          <Button
+            onClick={scrollToTop}
+            size="icon"
+            className="fixed bottom-6 right-6 z-50 h-10 w-10 rounded-full shadow-md bg-primary hover:bg-primary/90 text-primary-foreground"
+          >
+            <ChevronUp className="h-5 w-5" />
+          </Button>
+        )}
         <div className="max-w-6xl mx-auto p-4 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {needsReview && !onMembershipsPage && (
             <div className="mb-6 flex items-center gap-3 rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-amber-900 dark:text-amber-200">

@@ -13,11 +13,16 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useToast } from "@/hooks/use-toast"
 import { useState } from "react"
 import { formatMoney, formatDate } from "@/lib/utils"
-import { Car, MapPin, Navigation } from "lucide-react"
+import { Car, MapPin, Navigation, Search } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 export default function Mobility() {
   const { data: user } = useGetCurrentUser()
   const isAdmin = user?.role === "admin"
+
+  const [rideSearch, setRideSearch] = useState("")
+  const [rideStatus, setRideStatus] = useState("all")
+  const [driverSearch, setDriverSearch] = useState("")
 
   return (
     <AppLayout>
@@ -31,14 +36,48 @@ export default function Mobility() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
-          <h2 className="text-2xl font-serif font-bold">Recent Rides</h2>
-          <RidesList />
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-serif font-bold">Recent Rides</h2>
+          </div>
+          <div className="flex flex-wrap gap-3 items-center mb-2">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search pickup/dropoff..." 
+                value={rideSearch}
+                onChange={e => setRideSearch(e.target.value)}
+                className="pl-9 w-full sm:w-64"
+              />
+            </div>
+            <Select value={rideStatus} onValueChange={setRideStatus}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="requested">Requested</SelectItem>
+                <SelectItem value="accepted">Accepted</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <RidesList search={rideSearch} statusFilter={rideStatus} />
         </div>
         
         {isAdmin && (
           <div className="space-y-6">
             <h2 className="text-xl font-serif font-bold">Active Drivers</h2>
-            <DriversList />
+            <div className="relative mb-2">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search vehicle info..." 
+                value={driverSearch}
+                onChange={e => setDriverSearch(e.target.value)}
+                className="pl-9 w-full"
+              />
+            </div>
+            <DriversList search={driverSearch} />
           </div>
         )}
       </div>
@@ -46,14 +85,20 @@ export default function Mobility() {
   )
 }
 
-function RidesList() {
+function RidesList({ search, statusFilter }: { search: string, statusFilter: string }) {
   const { data: rides, isLoading } = useListRides()
   const { data: user } = useGetCurrentUser()
   const isAdmin = user?.role === "admin"
   const update = useUpdateRide()
   const queryClient = useQueryClient()
 
-  const setStatus = (id: number, status: string) => {
+  const filteredRides = rides?.filter(r => {
+    const matchSearch = r.pickup.toLowerCase().includes(search.toLowerCase()) || r.dropoff.toLowerCase().includes(search.toLowerCase())
+    const matchStatus = statusFilter === "all" || r.status === statusFilter
+    return matchSearch && matchStatus
+  }) || []
+
+  const setStatus = (id: number, status: any) => {
     update.mutate({ id, data: { status } }, {
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/rides"] })
     })
@@ -63,7 +108,7 @@ function RidesList() {
 
   return (
     <div className="space-y-4">
-      {rides?.map(ride => (
+      {filteredRides.map(ride => (
         <Card key={ride.id} className="overflow-hidden border-l-4 border-l-slate-800">
           <CardContent className="p-0">
             <div className="flex flex-col sm:flex-row">
@@ -106,21 +151,25 @@ function RidesList() {
           </CardContent>
         </Card>
       ))}
-      {rides?.length === 0 && (
+      {filteredRides.length === 0 && (
         <div className="py-12 text-center text-muted-foreground border rounded-lg bg-card">No rides found.</div>
       )}
     </div>
   )
 }
 
-function DriversList() {
+function DriversList({ search }: { search: string }) {
   const { data: drivers, isLoading } = useListDrivers()
+
+  const filteredDrivers = drivers?.filter(d => 
+    d.vehicleInfo.toLowerCase().includes(search.toLowerCase())
+  ) || []
 
   if (isLoading) return <div className="space-y-4 animate-pulse"><div className="h-20 bg-muted rounded-xl"></div></div>
 
   return (
     <div className="space-y-3">
-      {drivers?.map(d => (
+      {filteredDrivers.map(d => (
         <Card key={d.id}>
           <CardContent className="p-4 flex items-center gap-4">
             <div className="bg-slate-100 p-3 rounded-full text-slate-700">

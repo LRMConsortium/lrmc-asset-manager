@@ -4,12 +4,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { formatMoney, formatUSD, formatDate } from "@/lib/utils"
-import { Landmark, ArrowUpRight, ArrowDownRight, RefreshCw } from "lucide-react"
+import { Landmark, ArrowUpRight, ArrowDownRight, RefreshCw, Search } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Input } from "@/components/ui/input"
+import { useState } from "react"
 
 export default function Treasury() {
   const { data: summary, isLoading: sumLoading } = useGetTreasurySummary({ query: { queryKey: getGetTreasurySummaryQueryKey() }})
   const { data: accounts, isLoading: accLoading } = useListTreasuryAccounts()
   const { data: txs, isLoading: txLoading } = useListTreasuryTransactions()
+
+  const [txSearch, setTxSearch] = useState("")
+  const [txType, setTxType] = useState("all")
+
+  const filteredTxs = txs?.filter(tx => {
+    const matchSearch = tx.description.toLowerCase().includes(txSearch.toLowerCase())
+    const matchType = txType === "all" || tx.type === txType
+    return matchSearch && matchType
+  }) || []
 
   return (
     <AppLayout>
@@ -56,6 +68,31 @@ export default function Treasury() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
         <div className="xl:col-span-2 space-y-6">
           <h2 className="text-2xl font-serif font-bold">Treasury Ledger</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search transactions..." 
+                value={txSearch}
+                onChange={e => setTxSearch(e.target.value)}
+                className="pl-9 w-full sm:w-64"
+              />
+            </div>
+            <Select value={txType} onValueChange={setTxType}>
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="deposit">Deposit</SelectItem>
+                <SelectItem value="withdrawal">Withdrawal</SelectItem>
+                <SelectItem value="settlement">Settlement</SelectItem>
+                <SelectItem value="fee_revenue">Fee Revenue</SelectItem>
+                <SelectItem value="payout">Payout</SelectItem>
+                <SelectItem value="refund">Refund</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <Card className="overflow-hidden">
             <Table>
               <TableHeader>
@@ -67,7 +104,7 @@ export default function Treasury() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {txs?.map(tx => (
+                {filteredTxs.map(tx => (
                   <TableRow key={tx.id}>
                     <TableCell className="text-muted-foreground whitespace-nowrap">{formatDate(tx.createdAt)}</TableCell>
                     <TableCell>
@@ -84,6 +121,13 @@ export default function Treasury() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {filteredTxs.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      No transactions match your search.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </Card>
