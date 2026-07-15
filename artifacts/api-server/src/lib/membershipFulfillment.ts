@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, membershipsTable } from "@workspace/db";
 import type Stripe from "stripe";
 import { logger } from "./logger";
+import { recordTreasuryIncome } from "./treasury";
 
 /**
  * Marks a membership's fee as paid once its Stripe Checkout session
@@ -44,7 +45,7 @@ export async function fulfillMembershipCheckout(
 
   // Atomically claim the "unpaid -> paid" transition so concurrent/retried
   // webhook deliveries can't double-apply this.
-  await db
+  const [updated] = await db
     .update(membershipsTable)
     .set({
       paymentStatus: "paid",
@@ -57,5 +58,15 @@ export async function fulfillMembershipCheckout(
         eq(membershipsTable.paymentStatus, "unpaid"),
         eq(membershipsTable.stripeCheckoutSessionId, session.id),
       ),
+    )
+    .returning();
+
+  // Only record treasury income if this delivery actually claimed the
+  // transition (i.e. we are the first webhook delivery to do so).
+  if (updated && (session.amount_total ?? 0) > 0) {
+    await recordTreasuryIncome(
+      session.amount_total!,
+      `Membership fee — membership #${membershipId} (Stripe session ${session.id})`,
     );
+  }
 }

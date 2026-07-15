@@ -197,7 +197,7 @@ describe("runSetupTestSchema – stale-DB guard (mocked pool)", () => {
     // The advisory-lock path calls adminPool.connect() to obtain a dedicated
     // client for lock/unlock.  Provide a mock client that accepts those two
     // queries and can be released.
-    const mockLockClientQuery = vi.fn(async () => ({ rows: [] }));
+    const mockLockClientQuery = vi.fn(async (_sql: string) => ({ rows: [] }));
     const mockLockClientRelease = vi.fn();
     const mockLockClient = {
       query: mockLockClientQuery,

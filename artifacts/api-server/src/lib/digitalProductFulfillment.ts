@@ -3,6 +3,7 @@ import { db, digitalProductPurchasesTable, digitalProductsTable } from "@workspa
 import type Stripe from "stripe";
 import { sendEmail, digitalProductDeliveryEmailContent } from "./email";
 import { logger } from "./logger";
+import { recordTreasuryIncome, createSellerSettlementObligation, PLATFORM_FEE_PCT } from "./treasury";
 
 /**
  * Clears a stale pending purchase row when its Stripe Checkout session has
@@ -114,6 +115,19 @@ export async function fulfillDigitalProductCheckout(
 
   if (!claimed) {
     return; // another delivery already claimed (or previously completed) this
+  }
+
+  // Record treasury income and create seller settlement obligation now that
+  // this delivery has atomically claimed the purchase. Both operations are
+  // non-blocking (catch internally) so email delivery still proceeds.
+  const finalAmountCents = session.amount_total ?? purchase.amountCents;
+  if (finalAmountCents > 0) {
+    const platformFeeCents = Math.round(finalAmountCents * (PLATFORM_FEE_PCT / 100));
+    await recordTreasuryIncome(
+      platformFeeCents,
+      `Digital product platform fee (${PLATFORM_FEE_PCT}%) — purchase #${purchase.id}, product #${purchase.productId} (Stripe session ${session.id})`,
+    );
+    await createSellerSettlementObligation(purchase.productId, purchase.id, finalAmountCents);
   }
 
   const [product] = await db

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, membershipsTable } from "@workspace/db";
 import { verifyFlutterwaveTransaction } from "./flutterwaveClient";
 import { logger } from "./logger";
+import { recordTreasuryIncome } from "./treasury";
 
 /**
  * Marks a membership's fee as paid after a successful Flutterwave mobile money
@@ -44,13 +45,15 @@ export async function fulfillMobileMoneyyMembership(
 
   if (membership.paymentStatus === "paid") return; // already fulfilled — idempotent
 
+  const feePaidCents = Math.round(verified.amount * 100);
+
   // Atomically claim the unpaid → paid transition.
-  await db
+  const [updated] = await db
     .update(membershipsTable)
     .set({
       paymentStatus: "paid",
       // Store the amount in cents (Flutterwave returns USD dollars)
-      feePaidCents: Math.round(verified.amount * 100),
+      feePaidCents,
     })
     .where(
       and(
@@ -58,7 +61,18 @@ export async function fulfillMobileMoneyyMembership(
         eq(membershipsTable.paymentStatus, "unpaid"),
         eq(membershipsTable.flutterwaveRef, txRef),
       ),
-    );
+    )
+    .returning();
+
+  if (!updated) return; // another concurrent delivery claimed it first
 
   logger.info({ membershipId: membership.id, txRef, amount: verified.amount }, "Mobile money membership fulfilled");
+
+  // Record income in the treasury ledger — after fulfillment, non-blocking.
+  if (feePaidCents > 0) {
+    await recordTreasuryIncome(
+      feePaidCents,
+      `Membership fee — membership #${membership.id} (Flutterwave txRef ${txRef})`,
+    );
+  }
 }
