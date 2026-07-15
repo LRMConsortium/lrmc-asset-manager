@@ -7,17 +7,17 @@
  *    Table names are derived at runtime from the schema exports so new tables
  *    are automatically covered without updating a static list.
  *
- * 2. COLUMN CHECK — a representative set of frequently-changed columns is
- *    spot-checked via information_schema.columns for key tables.  A partial
- *    migration can leave a table present but missing new columns; this catches
- *    that case and names the missing table + column explicitly.
+ * 2. COLUMN CHECK — every column defined in the Drizzle schema must exist in
+ *    the test database.  The list is derived at runtime from the schema exports
+ *    so it automatically stays in sync when new columns are added — no manual
+ *    checklist to maintain.
  *
  * Both checks exit non-zero with a clear message so the test runner is blocked
  * rather than silently running against an outdated or half-applied schema.
  *
  * Run via:  pnpm --filter @workspace/db run verify-test-schema
  */
-import { getTableName, Table } from "drizzle-orm";
+import { getTableColumns, getTableName, isTable, Table } from "drizzle-orm";
 import pg from "pg";
 import * as schema from "./schema/index.js";
 import { testDatabaseUrl } from "./test-db-url.js";
@@ -40,10 +40,9 @@ if (testUrl === process.env.DATABASE_URL) {
 }
 
 /** Derive expected table names from the Drizzle schema at runtime. */
-const expectedTables: string[] = Object.values(schema)
-  .filter((v): v is Table => v instanceof Table)
-  .map((t) => getTableName(t))
-  .sort();
+const schemaTables = Object.values(schema).filter(isTable) as Table[];
+
+const expectedTables: string[] = schemaTables.map((t) => getTableName(t)).sort();
 
 if (expectedTables.length === 0) {
   console.error(
@@ -54,78 +53,28 @@ if (expectedTables.length === 0) {
 }
 
 /**
- * Representative columns to spot-check for key tables.
+ * Derive expected [table, column] pairs from the Drizzle schema at runtime.
  *
- * These are expressed as [table, column] pairs using the physical (snake_case)
- * column names that Drizzle writes to PostgreSQL.  Focus on columns that:
- *   - were added in recent migrations (easy to miss in a partial push), or
- *   - drive critical business logic (status gates, FK links, payment fields).
- *
- * When you add a migration that introduces new columns to a key table, add an
- * entry here so a partial push is caught before the test suite runs.
+ * Every column defined in the schema is included automatically, so the checklist
+ * never drifts when migrations add new columns.  No manual maintenance required.
  */
-const expectedColumns: Array<[table: string, column: string]> = [
-  // users — auth & session fields
-  ["users", "email"],
-  ["users", "password_hash"],
-  ["users", "full_name"],
-  ["users", "phone"],
-  ["users", "role"],
-  ["users", "email_verified_at"],
-  ["users", "session_version"],
+const expectedColumns: Array<[table: string, column: string]> = schemaTables
+  .flatMap((table) => {
+    const tableName = getTableName(table);
+    const columns = getTableColumns(table);
+    return Object.values(columns).map(
+      (col) => [tableName, col.name] as [string, string]
+    );
+  })
+  .sort(([ta, ca], [tb, cb]) => ta.localeCompare(tb) || ca.localeCompare(cb));
 
-  // memberships — payment + KYC gate columns
-  ["memberships", "user_id"],
-  ["memberships", "type"],
-  ["memberships", "fee_paid_cents"],
-  ["memberships", "status"],
-  ["memberships", "payment_status"],
-  ["memberships", "stripe_checkout_session_id"],
-  ["memberships", "kyc_status"],
-  ["memberships", "kyc_full_name"],
-  ["memberships", "kyc_id_type"],
-  ["memberships", "kyc_id_number"],
-  ["memberships", "kyc_notes"],
-  ["memberships", "kyc_submitted_at"],
-  ["memberships", "kyc_reviewed_at"],
-
-  // assets — new module from Asset Manager merge
-  ["assets", "owner_id"],
-  ["assets", "category"],
-  ["assets", "type"],
-  ["assets", "status"],
-  ["assets", "metadata"],
-
-  // ads — moderation workflow columns (rejection_note and parent_ad_id are easy to miss)
-  ["ads", "advertiser_id"],
-  ["ads", "title"],
-  ["ads", "content"],
-  ["ads", "placement"],
-  ["ads", "status"],
-  ["ads", "parent_ad_id"],
-  ["ads", "rejection_note"],
-
-  // digital_products — Stripe catalog link columns
-  ["digital_products", "seller_id"],
-  ["digital_products", "title"],
-  ["digital_products", "price_cents"],
-  ["digital_products", "status"],
-  ["digital_products", "file_url"],
-  ["digital_products", "stripe_product_id"],
-  ["digital_products", "stripe_price_id"],
-
-  // digital_product_purchases — order lifecycle + delivery columns
-  ["digital_product_purchases", "product_id"],
-  ["digital_product_purchases", "buyer_id"],
-  ["digital_product_purchases", "buyer_email"],
-  ["digital_product_purchases", "amount_cents"],
-  ["digital_product_purchases", "member_discount_applied"],
-  ["digital_product_purchases", "stripe_checkout_session_id"],
-  ["digital_product_purchases", "stripe_payment_intent_id"],
-  ["digital_product_purchases", "status"],
-  ["digital_product_purchases", "fulfilled_at"],
-  ["digital_product_purchases", "delivered_at"],
-];
+if (expectedColumns.length === 0) {
+  console.error(
+    "verify-test-schema: no columns found in the Drizzle schema exports. " +
+      "Check that lib/db/src/schema/index.ts exports all table definitions."
+  );
+  process.exit(1);
+}
 
 const pool = new Pool({ connectionString: testUrl });
 
@@ -136,7 +85,7 @@ try {
     `verify-test-schema: tables OK — all ${expectedTables.length} expected tables are present in heliumdb_test.`
   );
   console.log(
-    `verify-test-schema: columns OK — all ${expectedColumns.length} spot-checked columns are present in heliumdb_test.`
+    `verify-test-schema: columns OK — all ${expectedColumns.length} schema-derived columns are present in heliumdb_test.`
   );
 } catch (err) {
   console.error(String(err instanceof Error ? err.message : err));
