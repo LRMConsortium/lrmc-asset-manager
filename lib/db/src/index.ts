@@ -13,10 +13,27 @@ if (!process.env.DATABASE_URL) {
 
 // When running tests, point at the isolated `heliumdb_test` database so that
 // test rows never land in the shared dev database.
-const connectionString =
-  process.env.NODE_ENV === "test"
-    ? testDatabaseUrl(process.env.DATABASE_URL)
-    : process.env.DATABASE_URL;
+let connectionString: string;
+if (process.env.NODE_ENV === "test") {
+  const derived = testDatabaseUrl(process.env.DATABASE_URL);
+  // Safety guard: if testDatabaseUrl() returned the input unchanged it could
+  // not find a replaceable database-name segment in the URL, which means tests
+  // would connect to the same database as the dev client — silently corrupting
+  // dev data.  This is the same guard that setup-test-schema.ts applies for the
+  // CLI path; we must enforce it here too so a malformed DATABASE_URL can't
+  // silently target the wrong database at runtime.
+  if (derived === process.env.DATABASE_URL) {
+    throw new Error(
+      `db client: the derived test database URL is identical to DATABASE_URL ` +
+        `("${process.env.DATABASE_URL}"). ` +
+        `This means tests would connect to the dev database. Aborting. ` +
+        `Ensure DATABASE_URL ends with a recognisable database name, e.g. .../heliumdb.`
+    );
+  }
+  connectionString = derived;
+} else {
+  connectionString = process.env.DATABASE_URL;
+}
 
 export const pool = new Pool({ connectionString });
 
