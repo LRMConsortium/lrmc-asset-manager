@@ -1,3 +1,8 @@
 export default function RegionControlHome() {
-  return <div><h2>Region Control</h2><p>Region Control module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Region Control</h1>
+      <p>Control EU, US, and Gambia dashboards, pricing, compliance, and staff roles.</p>
+    </div>
+  );
 }
