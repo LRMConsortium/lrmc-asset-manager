@@ -1,3 +1,8 @@
 export default function SystemHome() {
-  return <div><h2>System</h2><p>System module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>System</h1>
+      <p>Manage database backups, restore points, server status, integrations, and error logs.</p>
+    </div>
+  );
 }
