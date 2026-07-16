@@ -1,14 +1,16 @@
 import { Routes, Route } from "react-router-dom";
+
 import InfoPage from "./admin/InfoPage";
 import AdminApp from "./admin/AdminApp";
 import BackofficeApp from "./backoffice/BackofficeApp";
+
 import AuthGate from "./shared/utils/AuthGate";
 
 export default function App() {
   return (
     <Routes>
 
-      {/* Entry Screen */}
+      {/* Virtual HQ Entry Screen */}
       <Route path="/admin" element={<InfoPage />} />
 
       {/* Admin Dashboard (protected) */}
@@ -30,6 +32,9 @@ export default function App() {
           </AuthGate>
         }
       />
+
+      {/* Default fallback */}
+      <Route path="*" element={<InfoPage />} />
 
     </Routes>
   );
