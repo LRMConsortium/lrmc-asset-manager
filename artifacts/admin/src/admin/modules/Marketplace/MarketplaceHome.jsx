@@ -1,3 +1,8 @@
 export default function MarketplaceHome() {
-  return <div><h2>Marketplace</h2><p>Marketplace module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Marketplace</h1>
+      <p>Oversee listings, approvals, removals, categories, and marketplace analytics.</p>
+    </div>
+  );
 }
