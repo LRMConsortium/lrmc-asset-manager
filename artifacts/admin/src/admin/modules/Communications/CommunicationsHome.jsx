@@ -1,3 +1,8 @@
 export default function CommunicationsHome() {
-  return <div><h2>Communications</h2><p>Communications module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Communications</h1>
+      <p>Broadcast announcements, email sequences, SMS notifications, and communication logs.</p>
+    </div>
+  );
 }
