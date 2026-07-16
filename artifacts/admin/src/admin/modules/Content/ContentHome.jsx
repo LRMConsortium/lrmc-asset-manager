@@ -1,3 +1,8 @@
 export default function ContentHome() {
-  return <div><h2>Content</h2><p>Content module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Content</h1>
+      <p>Edit homepage, onboarding pages, FAQs, policies, and media uploads.</p>
+    </div>
+  );
 }
