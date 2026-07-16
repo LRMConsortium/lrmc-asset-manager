@@ -1,3 +1,8 @@
 export default function FinanceHome() {
-  return <div><h2>Finance</h2><p>Finance module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Finance</h1>
+      <p>Control payments, refunds, subscription cycles, revenue analytics, and regional pricing.</p>
+    </div>
+  );
 }
