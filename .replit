@@ -41,3 +41,9 @@ timeoutMs = 20000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+VITE_DEV_API_URL = "http://localhost:3000"
+VITE_PROD_API_URL = "https://lrmconsortium.africa"
