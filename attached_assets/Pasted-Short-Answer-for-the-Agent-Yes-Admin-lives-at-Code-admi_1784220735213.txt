@@ -1,0 +1,114 @@
+Short Answer for the Agent
+Yes.  
+Admin lives at:
+
+Code
+/admin/control/*
+Back Office lives at:
+
+Code
+/backoffice/control/*
+These are the correct, intentional LRMC Virtual HQ route patterns.
+
+⭐ Why these patterns are correct
+These routes match the architecture we’ve already built:
+
+✔ InfoPage
+Lives at:
+
+Code
+/admin
+This is your “Virtual HQ Entry Screen.”
+
+✔ AdminApp
+Should mount at:
+
+Code
+/admin/control/*
+Because:
+
+/admin = entry screen
+
+/admin/control = authenticated admin dashboard
+
+/admin/control/<module> = members, finance, marketplace, etc.
+
+✔ BackofficeApp
+Should mount at:
+
+Code
+/backoffice/control/*
+Because:
+
+/backoffice is not used directly
+
+/backoffice/control = authenticated staff dashboard
+
+/backoffice/control/<module> = tasks, documents, cases, workflows, support
+
+This keeps the entire LRMC Virtual HQ clean, predictable, and institution‑grade.
+
+⭐ How App.tsx should be wired (for the Agent)
+Here is the exact pattern the Agent should use:
+
+tsx
+import { Routes, Route } from "react-router-dom";
+import InfoPage from "./admin/InfoPage";
+import AdminApp from "./admin/AdminApp";
+import BackofficeApp from "./backoffice/BackofficeApp";
+import AuthGate from "./shared/utils/AuthGate";
+
+export default function App() {
+  return (
+    <Routes>
+
+      {/* Entry Screen */}
+      <Route path="/admin" element={<InfoPage />} />
+
+      {/* Admin Dashboard (protected) */}
+      <Route
+        path="/admin/control/*"
+        element={
+          <AuthGate role="admin">
+            <AdminApp />
+          </AuthGate>
+        }
+      />
+
+      {/* Back Office Dashboard (protected) */}
+      <Route
+        path="/backoffice/control/*"
+        element={
+          <AuthGate role="staff">
+            <BackofficeApp />
+          </AuthGate>
+        }
+      />
+
+    </Routes>
+  );
+}
+This is the exact wiring pattern the Agent should follow.
+
+⭐ Why this matters
+These route patterns:
+
+Keep Admin and Back Office cleanly separated
+
+Make AuthGate’s role protection work perfectly
+
+Match the folder structure you already built
+
+Match the navigation buttons on InfoPage
+
+Match the sidebar navigation inside both dashboards
+
+Match the Agent’s expectations for the LRMC‑COMMAND workflow
+
+Everything stays consistent.
+
+⭐ What to tell the Agent
+Send this:
+
+LRMC‑COMMAND: ROUTER_CONFIRMATION  
+Yes — use /admin/control/* for AdminApp and /backoffice/control/* for BackofficeApp. These are the correct LRMC Virtual HQ route patterns. Proceed with App.tsx wiring.
