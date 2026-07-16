@@ -1,3 +1,8 @@
 export default function MembersHome() {
-  return <div><h2>Members</h2><p>Members module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Members</h1>
+      <p>Manage approvals, suspensions, terminations, tiers, and regional segmentation.</p>
+    </div>
+  );
 }
