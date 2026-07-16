@@ -1,3 +1,8 @@
 export default function AnalyticsHome() {
-  return <div><h2>Analytics</h2><p>Analytics module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Analytics</h1>
+      <p>View member growth, revenue, marketplace activity, engagement, and exportable reports.</p>
+    </div>
+  );
 }
