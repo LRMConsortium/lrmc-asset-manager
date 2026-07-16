@@ -10,6 +10,7 @@ import ProductCatalogHome from "./modules/ProductCatalog/ProductCatalogHome";
 import CommunicationsCenterHome from "./modules/Communications/CommunicationsCenterHome";
 import HRHome from "./modules/HR/HRHome";
 import FinanceOperationsHome from "./modules/FinanceOps/FinanceOperationsHome";
+import ComplianceCenterHome from "./modules/Compliance/ComplianceCenterHome";
 
 export default function BackofficeApp() {
   return (
@@ -24,6 +25,7 @@ export default function BackofficeApp() {
         <Route path="communications" element={<CommunicationsCenterHome />} />
         <Route path="hr" element={<HRHome />} />
         <Route path="finance" element={<FinanceOperationsHome />} />
+        <Route path="compliance" element={<ComplianceCenterHome />} />
 
         {/* Default */}
         <Route path="*" element={<TasksHome />} />
