@@ -1,3 +1,8 @@
 export default function GovernanceHome() {
-  return <div><h2>Governance</h2><p>Governance module coming soon.</p></div>;
+  return (
+    <div>
+      <h1>Governance</h1>
+      <p>Manage board members, governance documents, voting systems, and consortium-wide announcements.</p>
+    </div>
+  );
 }
