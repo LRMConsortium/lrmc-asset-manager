@@ -14,6 +14,7 @@ import ComplianceCenterHome from "./modules/Compliance/ComplianceCenterHome";
 import AnalyticsHome from "./modules/Analytics/AnalyticsHome";
 import SystemLogsHome from "./modules/SystemLogs/SystemLogsHome";
 import SettingsHome from "./modules/Settings/SettingsHome";
+import BrandingHome from "./modules/Branding/BrandingHome";
 
 export default function BackofficeApp() {
   return (
@@ -32,6 +33,7 @@ export default function BackofficeApp() {
         <Route path="analytics" element={<AnalyticsHome />} />
         <Route path="system-logs" element={<SystemLogsHome />} />
         <Route path="settings" element={<SettingsHome />} />
+        <Route path="branding" element={<BrandingHome />} />
 
         {/* Default */}
         <Route path="*" element={<TasksHome />} />
