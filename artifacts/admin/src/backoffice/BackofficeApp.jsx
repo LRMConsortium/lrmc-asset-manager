@@ -1,22 +1,23 @@
 import { Routes, Route } from "react-router-dom";
 import BackofficeLayout from "./layout/BackofficeLayout";
 
-// Module placeholders
 import TasksHome from "./modules/Tasks/TasksHome";
-import DocumentsHome from "./modules/Documents/DocumentsHome";
+import DocumentManagerHome from "./modules/Documents/DocumentManagerHome";
 import CasesHome from "./modules/Cases/CasesHome";
 import WorkflowsHome from "./modules/Workflows/WorkflowsHome";
-import SupportHome from "./modules/Support/SupportHome";
+import SupportCenterHome from "./modules/Support/SupportCenterHome";
+import ProductCatalogHome from "./modules/ProductCatalog/ProductCatalogHome";
 
 export default function BackofficeApp() {
   return (
     <BackofficeLayout>
       <Routes>
         <Route path="tasks" element={<TasksHome />} />
-        <Route path="documents" element={<DocumentsHome />} />
+        <Route path="documents" element={<DocumentManagerHome />} />
         <Route path="cases" element={<CasesHome />} />
         <Route path="workflows" element={<WorkflowsHome />} />
-        <Route path="support" element={<SupportHome />} />
+        <Route path="support" element={<SupportCenterHome />} />
+        <Route path="products" element={<ProductCatalogHome />} />
 
         {/* Default */}
         <Route path="*" element={<TasksHome />} />
