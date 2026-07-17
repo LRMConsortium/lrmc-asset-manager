@@ -9,6 +9,12 @@ export default function AdminSidebar() {
       <h2 className="text-xl font-bold mb-6">Admin Panel</h2>
 
       <nav className="flex flex-col gap-3">
+        {can("view_admin_dashboard") && (
+          <Link to="/dashboard" className="hover:text-blue-300 font-semibold">
+            📊 HQ Dashboard
+          </Link>
+        )}
+
         <Link to="/" className="hover:text-blue-300">
           Dashboard
         </Link>

@@ -12,6 +12,7 @@ import ClientDashboard from "../dashboards/ClientDashboard";
 import Login from "../auth/Login";
 import Unauthorized from "../auth/Unauthorized";
 import AuditLogPage from "../pages/AuditLogPage";
+import AdminDashboardPage from "../pages/AdminDashboardPage";
 
 export default function AppRouter() {
   return (
@@ -66,6 +67,16 @@ export default function AppRouter() {
           element={
             <ProtectedRoute allow={["member", "staff", "executive", "founder"]}>
               <ClientDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* HQ Dashboard */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute allow={["admin", "founder"]}>
+              <AdminDashboardPage />
             </ProtectedRoute>
           }
         />

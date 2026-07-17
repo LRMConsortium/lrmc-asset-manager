@@ -18,6 +18,7 @@ import dashboardRouter from "./dashboard";
 import settingsRouter from "./settings";
 import flutterwaveRouter from "./flutterwave";
 import backofficeRouter from "./backoffice";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -40,5 +41,6 @@ router.use(dashboardRouter);
 router.use(settingsRouter);
 router.use(flutterwaveRouter);
 router.use("/backoffice", backofficeRouter);
+router.use("/admin", adminRouter);
 
 export default router;

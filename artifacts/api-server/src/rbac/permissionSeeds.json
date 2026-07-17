@@ -8,6 +8,8 @@
   ],
 
   "permissions": [
+    "view_admin_dashboard",
+
     "view_finance",
     "edit_finance",
     "approve_payouts",
@@ -39,6 +41,8 @@
 
   "matrix": {
     "admin": [
+      "view_admin_dashboard",
+
       "view_finance",
       "edit_finance",
       "approve_payouts",
@@ -69,6 +73,8 @@
     ],
 
     "founder": [
+      "view_admin_dashboard",
+
       "view_finance",
       "edit_finance",
       "approve_payouts",
