@@ -18,6 +18,7 @@ import dashboardRouter from "./dashboard";
 import settingsRouter from "./settings";
 import flutterwaveRouter from "./flutterwave";
 import backofficeRbacRouter from "./backoffice/rbac";
+import backofficeRbacActionsRouter from "./backoffice/rbacActions";
 
 const router: IRouter = Router();
 
@@ -40,5 +41,6 @@ router.use(dashboardRouter);
 router.use(settingsRouter);
 router.use(flutterwaveRouter);
 router.use("/backoffice/rbac", backofficeRbacRouter);
+router.use("/backoffice/rbac", backofficeRbacActionsRouter);
 
 export default router;
