@@ -1,4 +1,4 @@
-import { integer, pgTable, primaryKey, serial, varchar } from "drizzle-orm/pg-core";
+import { integer, pgTable, primaryKey, serial, timestamp, varchar } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 
 export const rolesTable = pgTable("roles", {

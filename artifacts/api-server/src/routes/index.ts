@@ -18,7 +18,7 @@ import dashboardRouter from "./dashboard";
 import settingsRouter from "./settings";
 import flutterwaveRouter from "./flutterwave";
 import backofficeRbacRouter from "./backoffice/rbac";
-import backofficeRbacActionsRouter from "./backoffice/rbacActions";
+import backofficeRbacActionsRouter from "./backoffice/rbacAuditActions";
 
 const router: IRouter = Router();
 
