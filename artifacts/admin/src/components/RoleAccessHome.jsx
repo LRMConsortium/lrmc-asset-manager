@@ -7,7 +7,7 @@ export default function RoleAccessHome() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (loading) return; // still checking auth
+    if (loading) return;
 
     if (!user) {
       navigate("/login");
@@ -18,12 +18,23 @@ export default function RoleAccessHome() {
       case "admin":
         navigate("/admin");
         break;
+
+      case "founder":
+        navigate("/founder");
+        break;
+
+      case "executive":
+        navigate("/executive");
+        break;
+
       case "staff":
         navigate("/staff");
         break;
-      case "client":
+
+      case "member":
         navigate("/client");
         break;
+
       default:
         navigate("/unauthorized");
         break;
