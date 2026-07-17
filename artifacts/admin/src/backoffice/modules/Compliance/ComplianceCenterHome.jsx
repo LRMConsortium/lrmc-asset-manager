@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../shared/utils/apiClient";
+import RBACModuleGuard from "../../../rbac/RBACModuleGuard";
 import Card from "../../../shared/components/Card";
 import Table from "../../../shared/components/Table";
 import Button from "../../../shared/components/Button";
@@ -76,6 +77,7 @@ export default function ComplianceCenterHome() {
   }));
 
   return (
+    <RBACModuleGuard allow={{ any: ["view_compliance", "audit_compliance"] }}>
     <div>
       <h1>Compliance Center</h1>
       <p>Manage audits, violations, policy breaches, and internal investigations.</p>
@@ -124,5 +126,6 @@ export default function ComplianceCenterHome() {
         )}
       </Modal>
     </div>
+    </RBACModuleGuard>
   );
 }
