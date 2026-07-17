@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import RoleAccessHome from "./components/RoleAccessHome";
+import RoleAccessHome from "../components/RoleAccessHome";
 
 import AdminDashboard from "./dashboards/AdminDashboard";
 import StaffDashboard from "./dashboards/StaffDashboard";
