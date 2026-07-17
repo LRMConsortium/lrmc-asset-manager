@@ -12,7 +12,6 @@ export default function ProtectedRoute({ children, allow }) {
     return <Navigate to="/login" replace />;
   }
 
-  // allow can be: string ("admin") or array (["admin","staff"])
   const allowedRoles = Array.isArray(allow) ? allow : [allow];
 
   if (!allowedRoles.includes(role)) {
