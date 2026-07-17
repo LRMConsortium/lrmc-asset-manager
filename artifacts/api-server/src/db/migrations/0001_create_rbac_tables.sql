@@ -23,3 +23,13 @@ CREATE TABLE IF NOT EXISTS user_roles (
   role_id INTEGER REFERENCES roles(id) ON DELETE CASCADE,
   PRIMARY KEY (user_id, role_id)
 );
+
+CREATE TABLE IF NOT EXISTS rbac_audit_log (
+  id SERIAL PRIMARY KEY,
+  actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  action VARCHAR(100) NOT NULL,
+  role VARCHAR(50),
+  permission VARCHAR(100),
+  target_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

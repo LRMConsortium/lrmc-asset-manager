@@ -37,5 +37,15 @@ export const userRolesTable = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.roleId] })],
 );
 
+export const rbacAuditLogTable = pgTable("rbac_audit_log", {
+  id: serial("id").primaryKey(),
+  actorUserId: integer("actor_user_id").references(() => usersTable.id, { onDelete: "set null" }),
+  action: varchar("action", { length: 100 }).notNull(),
+  role: varchar("role", { length: 50 }),
+  permission: varchar("permission", { length: 100 }),
+  targetUserId: integer("target_user_id").references(() => usersTable.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Role = typeof rolesTable.$inferSelect;
 export type Permission = typeof permissionsTable.$inferSelect;
