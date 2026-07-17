@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../shared/utils/apiClient";
+import RBACModuleGuard from "../../../rbac/RBACModuleGuard";
 import Card from "../../../shared/components/Card";
 import Table from "../../../shared/components/Table";
 import Button from "../../../shared/components/Button";
@@ -49,6 +50,7 @@ export default function AnalyticsHome() {
   );
 
   return (
+    <RBACModuleGuard allow="view_analytics">
     <div>
       <h1>Analytics & Insights</h1>
       <p>Platform-wide dashboards, KPIs, and performance metrics.</p>
@@ -169,5 +171,6 @@ export default function AnalyticsHome() {
         />
       </Card>
     </div>
+    </RBACModuleGuard>
   );
 }
