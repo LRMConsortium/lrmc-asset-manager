@@ -20,6 +20,7 @@ import flutterwaveRouter from "./flutterwave";
 import backofficeRbacRouter from "./backoffice/rbac";
 import backofficeRbacActionsRouter from "./backoffice/rbacAuditActions";
 import backofficeRbacAuditLogRouter from "./backoffice/rbacAuditLog";
+import backofficeRbacAuditLogActionsRouter from "./backoffice/rbacAuditLogActions";
 
 const router: IRouter = Router();
 
@@ -44,5 +45,6 @@ router.use(flutterwaveRouter);
 router.use("/backoffice/rbac", backofficeRbacRouter);
 router.use("/backoffice/rbac", backofficeRbacActionsRouter);
 router.use("/backoffice/rbac", backofficeRbacAuditLogRouter);
+router.use("/backoffice/rbac", backofficeRbacAuditLogActionsRouter);
 
 export default router;
