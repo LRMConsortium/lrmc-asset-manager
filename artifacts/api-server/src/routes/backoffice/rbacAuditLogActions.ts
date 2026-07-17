@@ -1,39 +1,57 @@
 import { Router } from "express";
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
 import { requireAuth } from "../../middlewares/auth";
-import {
-  getAllAuditLogs,
-  getAuditLogsByActor,
-  getAuditLogsByTarget,
-  getAuditLogsByAction
-} from "../../rbac/auditLogService";
 
 const router = Router();
 
-// GET /backoffice/rbac/audit-log/all
+// Get all audit logs
 router.get("/audit-log/all", requireAuth, async (req, res) => {
-  const rows = await getAllAuditLogs();
-  res.json(rows);
+  const logs = await db.execute(sql`
+    SELECT * FROM rbac_audit_log
+    ORDER BY created_at DESC
+  `);
+
+  res.json(logs);
 });
 
-// GET /backoffice/rbac/audit-log/actor/:actorUserId
-router.get("/audit-log/actor/:actorUserId", requireAuth, async (req, res) => {
-  const actorUserId = Number(req.params.actorUserId);
-  const rows = await getAuditLogsByActor(actorUserId);
-  res.json(rows);
+// Filter by actor
+router.get("/audit-log/actor/:id", requireAuth, async (req, res) => {
+  const actorId = Number(req.params.id);
+
+  const logs = await db.execute(sql`
+    SELECT * FROM rbac_audit_log
+    WHERE actor_user_id = ${actorId}
+    ORDER BY created_at DESC
+  `);
+
+  res.json(logs);
 });
 
-// GET /backoffice/rbac/audit-log/target/:targetUserId
-router.get("/audit-log/target/:targetUserId", requireAuth, async (req, res) => {
-  const targetUserId = Number(req.params.targetUserId);
-  const rows = await getAuditLogsByTarget(targetUserId);
-  res.json(rows);
+// Filter by target
+router.get("/audit-log/target/:id", requireAuth, async (req, res) => {
+  const targetId = Number(req.params.id);
+
+  const logs = await db.execute(sql`
+    SELECT * FROM rbac_audit_log
+    WHERE target_user_id = ${targetId}
+    ORDER BY created_at DESC
+  `);
+
+  res.json(logs);
 });
 
-// GET /backoffice/rbac/audit-log/action/:action
+// Filter by action
 router.get("/audit-log/action/:action", requireAuth, async (req, res) => {
   const action = req.params.action;
-  const rows = await getAuditLogsByAction(action);
-  res.json(rows);
+
+  const logs = await db.execute(sql`
+    SELECT * FROM rbac_audit_log
+    WHERE action = ${action}
+    ORDER BY created_at DESC
+  `);
+
+  res.json(logs);
 });
 
 export default router;
