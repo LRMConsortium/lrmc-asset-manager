@@ -1,0 +1,144 @@
+{
+  "roles": [
+    "admin",
+    "founder",
+    "executive",
+    "staff",
+    "member"
+  ],
+
+  "permissions": [
+    "view_finance",
+    "edit_finance",
+    "approve_payouts",
+
+    "view_compliance",
+    "audit_compliance",
+    "resolve_compliance",
+
+    "view_staff",
+    "manage_staff",
+
+    "view_marketplace",
+    "moderate_marketplace",
+
+    "view_documents",
+    "approve_documents",
+
+    "view_support",
+    "resolve_support",
+
+    "view_analytics",
+
+    "view_settings",
+    "edit_settings",
+
+    "view_rbac",
+    "edit_rbac"
+  ],
+
+  "matrix": {
+    "admin": [
+      "view_finance",
+      "edit_finance",
+      "approve_payouts",
+
+      "view_compliance",
+      "audit_compliance",
+      "resolve_compliance",
+
+      "view_staff",
+      "manage_staff",
+
+      "view_marketplace",
+      "moderate_marketplace",
+
+      "view_documents",
+      "approve_documents",
+
+      "view_support",
+      "resolve_support",
+
+      "view_analytics",
+
+      "view_settings",
+      "edit_settings",
+
+      "view_rbac",
+      "edit_rbac"
+    ],
+
+    "founder": [
+      "view_finance",
+      "edit_finance",
+      "approve_payouts",
+
+      "view_compliance",
+      "audit_compliance",
+      "resolve_compliance",
+
+      "view_staff",
+      "manage_staff",
+
+      "view_marketplace",
+      "moderate_marketplace",
+
+      "view_documents",
+      "approve_documents",
+
+      "view_support",
+      "resolve_support",
+
+      "view_analytics",
+
+      "view_settings",
+      "edit_settings",
+
+      "view_rbac",
+      "edit_rbac"
+    ],
+
+    "executive": [
+      "view_finance",
+      "approve_payouts",
+
+      "view_compliance",
+      "audit_compliance",
+
+      "view_staff",
+
+      "view_marketplace",
+
+      "view_documents",
+
+      "view_support",
+
+      "view_analytics",
+
+      "view_settings"
+    ],
+
+    "staff": [
+      "view_finance",
+
+      "view_compliance",
+
+      "view_staff",
+
+      "view_marketplace",
+
+      "view_documents",
+
+      "view_support",
+      "resolve_support",
+
+      "view_analytics"
+    ],
+
+    "member": [
+      "view_marketplace",
+      "view_documents",
+      "view_support"
+    ]
+  }
+}
