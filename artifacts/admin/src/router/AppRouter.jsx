@@ -16,8 +16,10 @@ export default function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Main entry point */}
         <Route path="/" element={<RoleAccessHome />} />
 
+        {/* Admin */}
         <Route
           path="/admin"
           element={
@@ -27,6 +29,7 @@ export default function AppRouter() {
           }
         />
 
+        {/* Founder */}
         <Route
           path="/founder"
           element={
@@ -36,6 +39,7 @@ export default function AppRouter() {
           }
         />
 
+        {/* Executive */}
         <Route
           path="/executive"
           element={
@@ -45,6 +49,7 @@ export default function AppRouter() {
           }
         />
 
+        {/* Staff */}
         <Route
           path="/staff"
           element={
@@ -54,6 +59,7 @@ export default function AppRouter() {
           }
         />
 
+        {/* Member / Client */}
         <Route
           path="/client"
           element={
@@ -63,6 +69,7 @@ export default function AppRouter() {
           }
         />
 
+        {/* Auth */}
         <Route path="/login" element={<Login />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
       </Routes>
