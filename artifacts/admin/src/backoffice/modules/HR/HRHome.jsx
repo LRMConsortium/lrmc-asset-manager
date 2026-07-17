@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../shared/utils/apiClient";
+import RBACModuleGuard from "../../../rbac/RBACModuleGuard";
 import Card from "../../../shared/components/Card";
 import Table from "../../../shared/components/Table";
 import Button from "../../../shared/components/Button";
@@ -85,6 +86,7 @@ export default function HRHome() {
   }));
 
   return (
+    <RBACModuleGuard allow="manage_staff">
     <div>
       <h1>Human Resources</h1>
       <p>Manage staff profiles, roles, permissions, and onboarding.</p>
@@ -168,5 +170,6 @@ export default function HRHome() {
         )}
       </Modal>
     </div>
+    </RBACModuleGuard>
   );
 }
