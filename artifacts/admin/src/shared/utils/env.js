@@ -2,7 +2,7 @@
 const isDev = import.meta.env.DEV;
 
 // API URLs
-const DEV_API_URL = import.meta.env.VITE_DEV_API_URL || "http://localhost:3000";
+const DEV_API_URL = import.meta.env.VITE_DEV_API_URL ?? "";
 const PROD_API_URL = import.meta.env.VITE_PROD_API_URL || "https://lrmconsortium.africa";
 
 // Service token
