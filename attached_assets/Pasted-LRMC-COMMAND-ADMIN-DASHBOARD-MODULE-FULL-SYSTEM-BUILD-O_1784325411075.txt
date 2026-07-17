@@ -1,0 +1,126 @@
+LRMC-COMMAND: ADMIN_DASHBOARD_MODULE — FULL_SYSTEM_BUILD
+
+OBJECTIVE:
+Create the complete, production-grade Admin Dashboard for LRMC HQ, fully RBAC-protected, fully wired to backend metrics, and integrated into the Admin Area navigation and router.
+
+SCOPE:
+Backend:
+  api/src/dashboard/
+  api/src/routes/admin/dashboard.ts
+  api/src/types/dashboardTypes.ts
+
+Frontend:
+  admin/src/context/DashboardContext.tsx
+  admin/src/pages/AdminDashboardPage.tsx
+  admin/src/components/dashboard/
+  admin/src/routes/AdminRouter.tsx
+  admin/src/layout/AdminSidebar.tsx
+
+RBAC:
+  Add permission: "view_admin_dashboard"
+  Ensure founders/superadmins have this permission by default
+
+ACTIONS:
+
+1. CREATE BACKEND METRICS SERVICE (api/src/dashboard/dashboardService.ts)
+   Implement functions using Drizzle ORM:
+     - getMemberStats()
+         totalMembers
+         activeMembers
+         pendingMembers
+     - getFinanceStats()
+         totalRevenue
+         revenueLast30Days
+         outstandingBalances
+     - getUsusuStats()
+         activeCycles
+         totalContributors
+         totalPoolValue
+     - getMarketplaceStats()
+         activeListings
+         pendingApprovals
+         totalAdvertisers
+     - getSystemStats()
+         lastDeploymentTimestamp (placeholder if needed)
+         errorCountLast24h (placeholder if needed)
+
+   Export unified:
+     DashboardSummary {
+       members: {...},
+       finance: {...},
+       ususu: {...},
+       marketplace: {...},
+       system: {...}
+     }
+
+2. CREATE BACKEND DASHBOARD ROUTER (api/src/routes/admin/dashboard.ts)
+   - Route: GET /admin/dashboard/summary
+   - Wrap with requirePermission("view_admin_dashboard")
+   - Call dashboardService
+   - Return DashboardSummary JSON
+
+3. CREATE DASHBOARD TYPES (api/src/types/dashboardTypes.ts)
+   - Define DashboardSummary and all nested types
+   - Ensure frontend + backend share identical shape
+
+4. CREATE FRONTEND DASHBOARD CONTEXT (admin/src/context/DashboardContext.tsx)
+   - State:
+       data: DashboardSummary | null
+       loading: boolean
+       error: string | null
+   - On mount:
+       Wait for AuthProvider + RBACProvider to finish loading
+       Fetch /admin/dashboard/summary
+   - Expose:
+       useDashboard() → { data, loading, error, refresh }
+
+5. CREATE ADMIN DASHBOARD PAGE (admin/src/pages/AdminDashboardPage.tsx)
+   - Use DashboardContext
+   - Render:
+       HQ Dashboard title
+       Stat cards for each domain
+       Revenue chart (simple placeholder or minimal chart)
+       Section headers
+       Grid layout
+   - Institutional LRMC styling
+
+6. CREATE DASHBOARD UI COMPONENTS (admin/src/components/dashboard/)
+   - StatCard.tsx
+       props: title, value, subtitle, trend?
+   - StatGrid.tsx
+       grid layout for StatCards
+   - SectionHeader.tsx
+       title + description
+   - RevenueChart.tsx
+       simple bar or line chart (placeholder allowed)
+
+7. ADMIN ROUTER INTEGRATION (admin/src/routes/AdminRouter.tsx)
+   - Add route: /admin/dashboard → AdminDashboardPage
+   - Wrap with ProtectedRoute("view_admin_dashboard")
+
+8. ADMIN SIDEBAR INTEGRATION (admin/src/layout/AdminSidebar.tsx)
+   - Add "HQ Dashboard" at top of navigation
+   - Use dashboard icon
+
+9. RBAC INTEGRATION
+   - Add permission: "view_admin_dashboard"
+   - Ensure founders/superadmins have this permission
+   - Ensure RBACProvider exposes this permission correctly
+
+10. TESTS
+   - Backend:
+       dashboardService returns correct shape (mock DB)
+       dashboard router returns 200 with permission
+       dashboard router returns 403 without permission
+   - Frontend:
+       DashboardContext loads data (mock fetch)
+       AdminDashboardPage renders StatCards with mock context
+
+OUTPUT:
+- Full Admin Dashboard module created.
+- All backend + frontend files implemented.
+- RBAC-protected HQ Dashboard fully functional.
+- Ready for unified Admin Area integration.
+
+CONFIRMATION:
+Return list of created/updated files and final DashboardSummary type.

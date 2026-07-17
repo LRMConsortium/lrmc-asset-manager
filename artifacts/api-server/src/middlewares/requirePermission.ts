@@ -4,7 +4,7 @@ import { checkPermissionWithAudit } from "../rbac/checkPermissionWithAudit";
 export function requirePermission(permission: string) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const actorUserId = req.user?.id;
+      const actorUserId = req.session.userId;
 
       if (!actorUserId) {
         return res.status(401).json({ error: "Unauthorized: No user context." });
