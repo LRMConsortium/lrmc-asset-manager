@@ -15,6 +15,7 @@ import AnalyticsHome from "./modules/Analytics/AnalyticsHome";
 import SystemLogsHome from "./modules/SystemLogs/SystemLogsHome";
 import SettingsHome from "./modules/Settings/SettingsHome";
 import BrandingHome from "./modules/Branding/BrandingHome";
+import RBACPermissionsEditor from "./modules/RBAC/RBACPermissionsEditor";
 
 export default function BackofficeApp() {
   return (
@@ -34,6 +35,7 @@ export default function BackofficeApp() {
         <Route path="system-logs" element={<SystemLogsHome />} />
         <Route path="settings" element={<SettingsHome />} />
         <Route path="branding" element={<BrandingHome />} />
+        <Route path="rbac" element={<RBACPermissionsEditor />} />
 
         {/* Default */}
         <Route path="*" element={<TasksHome />} />
