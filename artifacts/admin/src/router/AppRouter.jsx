@@ -1,8 +1,11 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+
 import RoleAccessHome from "../components/RoleAccessHome";
 import ProtectedRoute from "../components/ProtectedRoute";
 
 import AdminDashboard from "../dashboards/AdminDashboard";
+import FounderDashboard from "../dashboards/FounderDashboard";
+import ExecutiveDashboard from "../dashboards/ExecutiveDashboard";
 import StaffDashboard from "../dashboards/StaffDashboard";
 import ClientDashboard from "../dashboards/ClientDashboard";
 
@@ -18,8 +21,26 @@ export default function AppRouter() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allow="admin">
+            <ProtectedRoute allow={["admin", "founder"]}>
               <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/founder"
+          element={
+            <ProtectedRoute allow="founder">
+              <FounderDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/executive"
+          element={
+            <ProtectedRoute allow={["executive", "founder"]}>
+              <ExecutiveDashboard />
             </ProtectedRoute>
           }
         />
@@ -27,7 +48,7 @@ export default function AppRouter() {
         <Route
           path="/staff"
           element={
-            <ProtectedRoute allow={["admin", "staff"]}>
+            <ProtectedRoute allow={["staff", "executive", "founder"]}>
               <StaffDashboard />
             </ProtectedRoute>
           }
@@ -36,7 +57,7 @@ export default function AppRouter() {
         <Route
           path="/client"
           element={
-            <ProtectedRoute allow={["client", "admin", "staff"]}>
+            <ProtectedRoute allow={["member", "staff", "executive", "founder"]}>
               <ClientDashboard />
             </ProtectedRoute>
           }
