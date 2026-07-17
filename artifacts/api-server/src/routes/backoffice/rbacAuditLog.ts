@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { requireAuth } from "../../middleware/requireAuth";
+import { requireAuth } from "../../middlewares/auth";
 
 const router = Router();
 

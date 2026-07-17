@@ -9,3 +9,4 @@
 - [Stripe webhook must fail closed on missing secret](stripe-webhook-fail-closed.md) — empty-string webhook secret makes Stripe's SDK skip signature verification entirely; throw/abort instead of `?? ""`.
 - [Rate limiter test-suite exemption pattern](ratelimit-test-exemption.md) — new rate limiters on high-volume auth routes need `skip: () => NODE_ENV === "test"` or the authz suite (hundreds of registrations/run) trips them.
 - [Assets module integration](assets-module-integration.md) — drizzle push blocked by memberships unique constraint; use direct SQL for new tables. Orval clean mode drops hand-named schemas not in spec.
+- [requireAuth import path](requireauth-import-path.md) — Copilot emits `middleware/requireAuth`; correct to `middlewares/auth` (backoffice routes: `../../middlewares/auth`, rbac dir: `../middlewares/auth`).
