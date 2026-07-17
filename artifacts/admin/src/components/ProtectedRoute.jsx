@@ -1,10 +1,13 @@
 import { useAuth } from "../context/AuthContext";
+import { useRBAC } from "../rbac/useRBAC";
 import { Navigate } from "react-router-dom";
 
 export default function ProtectedRoute({ children, allow }) {
-  const { user, role, loading } = useAuth();
+  const { user, role, loading: authLoading } = useAuth();
+  const { loading: rbacLoading } = useRBAC();
 
-  if (loading) {
+  // Hold until both auth and RBAC have resolved — prevents premature redirects
+  if (authLoading || rbacLoading) {
     return <div style={{ padding: "2rem" }}>Checking access…</div>;
   }
 
