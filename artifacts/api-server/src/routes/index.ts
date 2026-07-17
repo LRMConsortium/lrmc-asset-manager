@@ -17,10 +17,7 @@ import assetsRouter from "./assets";
 import dashboardRouter from "./dashboard";
 import settingsRouter from "./settings";
 import flutterwaveRouter from "./flutterwave";
-import backofficeRbacRouter from "./backoffice/rbac";
-import backofficeRbacActionsRouter from "./backoffice/rbacAuditActions";
-import backofficeRbacAuditLogRouter from "./backoffice/rbacAuditLog";
-import backofficeRbacAuditLogActionsRouter from "./backoffice/rbacAuditLogActions";
+import backofficeRouter from "./backoffice";
 
 const router: IRouter = Router();
 
@@ -42,9 +39,6 @@ router.use(assetsRouter);
 router.use(dashboardRouter);
 router.use(settingsRouter);
 router.use(flutterwaveRouter);
-router.use("/backoffice/rbac", backofficeRbacRouter);
-router.use("/backoffice/rbac", backofficeRbacActionsRouter);
-router.use("/backoffice/rbac", backofficeRbacAuditLogRouter);
-router.use("/backoffice/rbac", backofficeRbacAuditLogActionsRouter);
+router.use("/backoffice", backofficeRouter);
 
 export default router;
