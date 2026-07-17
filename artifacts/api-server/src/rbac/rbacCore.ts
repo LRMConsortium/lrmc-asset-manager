@@ -5,7 +5,65 @@ import {
   rolePermissionsTable,
   permissionsTable
 } from "@workspace/db";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, and } from "drizzle-orm";
+
+export async function createRole(roleName: string): Promise<void> {
+  await db
+    .insert(rolesTable)
+    .values({ name: roleName })
+    .onConflictDoNothing();
+}
+
+export async function createPermission(permissionName: string): Promise<void> {
+  await db
+    .insert(permissionsTable)
+    .values({ name: permissionName })
+    .onConflictDoNothing();
+}
+
+export async function grantPermission(
+  userId: number,
+  permission: string
+): Promise<void> {
+  const role = await db.query.userRolesTable.findFirst({
+    where: eq(userRolesTable.userId, userId)
+  });
+
+  const perm = await db.query.permissionsTable.findFirst({
+    where: eq(permissionsTable.name, permission)
+  });
+
+  if (!role || !perm) return;
+
+  await db
+    .insert(rolePermissionsTable)
+    .values({ roleId: role.roleId, permissionId: perm.id })
+    .onConflictDoNothing();
+}
+
+export async function revokePermission(
+  userId: number,
+  permission: string
+): Promise<void> {
+  const role = await db.query.userRolesTable.findFirst({
+    where: eq(userRolesTable.userId, userId)
+  });
+
+  const perm = await db.query.permissionsTable.findFirst({
+    where: eq(permissionsTable.name, permission)
+  });
+
+  if (!role || !perm) return;
+
+  await db
+    .delete(rolePermissionsTable)
+    .where(
+      and(
+        eq(rolePermissionsTable.roleId, role.roleId),
+        eq(rolePermissionsTable.permissionId, perm.id)
+      )
+    );
+}
 
 export async function hasPermission(
   userId: number,

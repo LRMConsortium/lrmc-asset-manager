@@ -1,106 +1,67 @@
 import { Router } from "express";
-import { db, rolesTable, permissionsTable, rolePermissionsTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
-import { logRBACAction } from "../../rbac/auditLogger";
+import { grantPermission, revokePermission, createRole, createPermission } from "../../rbac/rbacCore";
+import { logRbacEvent } from "../../rbac/auditLogger";
 import { requireAuth } from "../../middlewares/auth";
 
 const router = Router();
 
-// Create role + audit
-router.post("/role/create", requireAuth, async (req, res) => {
-  const { role } = req.body;
-  const actorUserId = req.user?.id;
-
-  await db.insert(rolesTable).values({ name: role }).onConflictDoNothing();
-
-  await logRBACAction({
-    actorUserId,
-    action: "create_role",
-    role
-  });
-
-  res.json({ success: true });
-});
-
-// Create permission + audit
-router.post("/permission/create", requireAuth, async (req, res) => {
-  const { permission } = req.body;
-  const actorUserId = req.user?.id;
-
-  await db
-    .insert(permissionsTable)
-    .values({ name: permission })
-    .onConflictDoNothing();
-
-  await logRBACAction({
-    actorUserId,
-    action: "create_permission",
-    permission
-  });
-
-  res.json({ success: true });
-});
-
-// Grant permission + audit
+// Grant permission
 router.post("/grant", requireAuth, async (req, res) => {
-  const { role, permission, targetUserId } = req.body;
-  const actorUserId = req.user?.id;
+  const { actorUserId, targetUserId, permission } = req.body;
 
-  const r = await db.query.rolesTable.findFirst({
-    where: eq(rolesTable.name, role)
-  });
+  await grantPermission(targetUserId, permission);
 
-  const p = await db.query.permissionsTable.findFirst({
-    where: eq(permissionsTable.name, permission)
-  });
-
-  await db
-    .insert(rolePermissionsTable)
-    .values({
-      roleId: r!.id,
-      permissionId: p!.id
-    })
-    .onConflictDoNothing();
-
-  await logRBACAction({
+  await logRbacEvent({
     actorUserId,
-    action: "grant_permission",
-    role,
+    targetUserId,
     permission,
-    targetUserId
+    action: "grant_permission"
   });
 
   res.json({ success: true });
 });
 
-// Revoke permission + audit
+// Revoke permission
 router.post("/revoke", requireAuth, async (req, res) => {
-  const { role, permission, targetUserId } = req.body;
-  const actorUserId = req.user?.id;
+  const { actorUserId, targetUserId, permission } = req.body;
 
-  const r = await db.query.rolesTable.findFirst({
-    where: eq(rolesTable.name, role)
-  });
+  await revokePermission(targetUserId, permission);
 
-  const p = await db.query.permissionsTable.findFirst({
-    where: eq(permissionsTable.name, permission)
-  });
-
-  await db
-    .delete(rolePermissionsTable)
-    .where(
-      and(
-        eq(rolePermissionsTable.roleId, r!.id),
-        eq(rolePermissionsTable.permissionId, p!.id)
-      )
-    );
-
-  await logRBACAction({
+  await logRbacEvent({
     actorUserId,
-    action: "revoke_permission",
-    role,
+    targetUserId,
     permission,
-    targetUserId
+    action: "revoke_permission"
+  });
+
+  res.json({ success: true });
+});
+
+// Create role
+router.post("/role", requireAuth, async (req, res) => {
+  const { actorUserId, roleName } = req.body;
+
+  await createRole(roleName);
+
+  await logRbacEvent({
+    actorUserId,
+    role: roleName,
+    action: "create_role"
+  });
+
+  res.json({ success: true });
+});
+
+// Create permission
+router.post("/permission", requireAuth, async (req, res) => {
+  const { actorUserId, permissionName } = req.body;
+
+  await createPermission(permissionName);
+
+  await logRbacEvent({
+    actorUserId,
+    permission: permissionName,
+    action: "create_permission"
   });
 
   res.json({ success: true });
