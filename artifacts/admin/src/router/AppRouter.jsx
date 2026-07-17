@@ -15,7 +15,7 @@ import AuditLogPage from "../pages/AuditLogPage";
 
 export default function AppRouter() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/admin">
       <Routes>
         {/* Main entry point */}
         <Route path="/" element={<RoleAccessHome />} />
