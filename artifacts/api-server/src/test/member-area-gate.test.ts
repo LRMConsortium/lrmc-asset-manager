@@ -603,9 +603,7 @@ describe("member-area gate — membership row deletion", () => {
 
       const res = await member.agent.get("/api/land-transactions");
       expect(res.status).toBe(403);
-      expect(res.body.error).toBe(
-        "Full member's-area access requires a paid membership and approved identity verification",
-      );
+      expect(res.body.error).toBe("No membership found");
     },
   );
 
