@@ -54,62 +54,37 @@ export async function listMemberships(req: Request, res: Response): Promise<void
   res.json(ListMembershipsResponse.parse(rows));
 }
 
-export async function createMembership(req: Request, res: Response): Promise<void> {
-  const parsed = CreateMembershipBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
+export async function createMembership(req: Request, res: Response) {
+  const userId = req.session!.userId;
 
-  if (!SELF_SERVICE_MEMBERSHIP_TYPES.has(parsed.data.type)) {
-    res.status(400).json({ error: "Invalid membership type" });
-    return;
-  }
-
-  // Enforce one membership per user. The schema also has a UNIQUE constraint
-  // on user_id as a backstop, but we check here first so we can return a
-  // clean 409 rather than a database constraint error.
-  const [existingMembership] = await db
-    .select({ id: membershipsTable.id })
+  // Check if membership already exists
+  const existing = await db
+    .select()
     .from(membershipsTable)
-    .where(eq(membershipsTable.userId, req.session.userId!));
+    .where(eq(membershipsTable.userId, userId))
+    .limit(1);
 
-  if (existingMembership) {
-    res.status(409).json({ error: "A membership already exists for this account" });
-    return;
+  if (existing.length > 0) {
+    return res.status(400).json({
+      error: "Membership already exists",
+      membership: existing[0],
+    });
   }
 
-  // Free tiers have nothing to charge, so mark them paid immediately --
-  // they skip straight to the KYC step instead of a $0 checkout session.
-  const feeCents = getMembershipFeeCents(parsed.data.type);
+  // Create new membership
+  const [membership] = await db
+    .insert(membershipsTable)
+    .values({
+      userId,
+      type: req.body.type as string, // required NOT NULL in schema
+      paymentStatus: "unpaid",
+      kycStatus: "not_submitted",
+      status: "pending",
+      feePaidCents: 0,
+    })
+    .returning();
 
-  let membership: typeof membershipsTable.$inferSelect;
-  try {
-    const [row] = await db
-      .insert(membershipsTable)
-      .values({
-        ...parsed.data,
-        userId: req.session.userId!,
-        paymentStatus: feeCents === 0 ? "paid" : "unpaid",
-      })
-      .returning();
-    membership = row;
-  } catch (err: unknown) {
-    // PostgreSQL unique-constraint violation (user already has a membership).
-    // This is the race-safe backstop for the pre-check above.
-    if (
-      typeof err === "object" &&
-      err !== null &&
-      "code" in err &&
-      (err as { code: string }).code === "23505"
-    ) {
-      res.status(409).json({ error: "A membership already exists for this account" });
-      return;
-    }
-    throw err;
-  }
-
-  res.status(201).json(CreateMembershipResponse.parse(membership));
+  return res.json({ membership });
 }
 
 export async function getMyMembership(req: Request, res: Response): Promise<void> {
