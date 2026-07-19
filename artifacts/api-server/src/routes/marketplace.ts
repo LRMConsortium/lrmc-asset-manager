@@ -55,7 +55,8 @@ const ListAdsPublicResponse = ListAdsPublicResponseItem.array();
 // Single-ad public schema: omit parentAdId, advertiserId, and rejectionChain so
 // non-admins cannot traverse the moderation chain or enumerate user IDs.
 const GetAdPublicResponse = GetAdResponse.omit({ parentAdId: true, rejectionChain: true, advertiserId: true });
-import { requireAuth, requireApprovedMembership } from "../middlewares/auth";
+import { requireAuth } from "../middlewares/auth";
+import { requireApprovedMembership } from "../middlewares/requireApprovedMembership";
 import { isOwnerOrAdmin } from "../middlewares/authz";
 
 const router: IRouter = Router();

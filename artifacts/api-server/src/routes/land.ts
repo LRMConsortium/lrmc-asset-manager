@@ -12,7 +12,8 @@ import {
   CreateLandTransactionBody,
   CreateLandTransactionResponse,
 } from "@workspace/api-zod";
-import { requireAuth, requireApprovedMembership } from "../middlewares/auth";
+import { requireAuth } from "../middlewares/auth";
+import { requireApprovedMembership } from "../middlewares/requireApprovedMembership";
 import { isOwnerOrAdmin } from "../middlewares/authz";
 import { or, eq as eqOp } from "drizzle-orm";
 

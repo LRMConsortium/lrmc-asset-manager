@@ -15,7 +15,8 @@ import {
   UpdateInternalTicketBody,
   UpdateInternalTicketResponse,
 } from "@workspace/api-zod";
-import { requireAuth, requireAdmin, requireApprovedMembership } from "../middlewares/auth";
+import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireApprovedMembership } from "../middlewares/requireApprovedMembership";
 
 const router: IRouter = Router();
 
