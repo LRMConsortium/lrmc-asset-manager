@@ -1,4 +1,4 @@
-import { integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { date, integer, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -32,6 +32,22 @@ export const membershipsTable = pgTable("memberships", {
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+});
+
+export const proofOfStayTable = pgTable("proof_of_stay", {
+  id: serial("id").primaryKey(),
+  membershipId: integer("membership_id").notNull(),
+  userId: integer("user_id").notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("pending"), // pending | approved | rejected
+  stayAddress: text("stay_address").notNull(),
+  stayStartDate: date("stay_start_date").notNull(),
+  stayEndDate: date("stay_end_date").notNull(),
+  hostName: varchar("host_name", { length: 256 }).notNull(),
+  hostPhone: varchar("host_phone", { length: 64 }).notNull(),
+  hostEmail: varchar("host_email", { length: 256 }).notNull(),
+  verificationCode: varchar("verification_code", { length: 64 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
 });
 
 export const insertMembershipSchema = createInsertSchema(membershipsTable).omit({
