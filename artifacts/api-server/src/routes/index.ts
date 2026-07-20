@@ -21,6 +21,7 @@ import backofficeRouter from "./backoffice";
 import adminRouter from "./admin";
 import publicRouter from "./public";
 import documentsRouter from "./documents";
+import documentsProofOfStayRouter from "./documentsProofOfStay";
 
 const router: IRouter = Router();
 
@@ -46,5 +47,6 @@ router.use("/backoffice", backofficeRouter);
 router.use("/admin", adminRouter);
 router.use(publicRouter);
 router.use("/documents", documentsRouter);
+router.use("/documents", documentsProofOfStayRouter);
 
 export default router;
