@@ -10,6 +10,7 @@ import {
   reinstateMembership,
   rejectMembership,
 } from "../../controllers/admin/membershipsAdminController";
+import { reviewProofOfStay } from "../../controllers/admin/proofOfStayAdminController";
 
 const router = Router();
 
@@ -24,5 +25,8 @@ router.post("/memberships/:id/activate", requireAdmin, activateMembership);
 router.post("/memberships/:id/suspend", requireAdmin, suspendMembership);
 router.post("/memberships/:id/reinstate", requireAdmin, reinstateMembership);
 router.post("/memberships/:id/reject", requireAdmin, rejectMembership);
+
+// Proof of Stay (admin)
+router.post("/documents/proof-of-stay/:id/review", requireAdmin, reviewProofOfStay);
 
 export default router;
