@@ -24,6 +24,7 @@ import documentsRouter from "./documents";
 import documentsProofOfStayRouter from "./documentsProofOfStay";
 import { mountHostConfirmationRoutes } from "../documents/hostConfirmation";
 import { mountRentalAgreementRoutes } from "../documents/rentalAgreement";
+import { mountTenantIntakeRoutes } from "../documents/tenantIntake";
 
 const router: IRouter = Router();
 
@@ -52,5 +53,6 @@ router.use("/documents", documentsRouter);
 router.use("/documents", documentsProofOfStayRouter);
 mountHostConfirmationRoutes(router, adminRouter, publicRouter);
 mountRentalAgreementRoutes(router, adminRouter, publicRouter);
+mountTenantIntakeRoutes(router, adminRouter, publicRouter);
 
 export default router;
