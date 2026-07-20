@@ -19,6 +19,7 @@ import settingsRouter from "./settings";
 import flutterwaveRouter from "./flutterwave";
 import backofficeRouter from "./backoffice";
 import adminRouter from "./admin";
+import publicRouter from "./public";
 
 const router: IRouter = Router();
 
@@ -42,5 +43,6 @@ router.use(settingsRouter);
 router.use(flutterwaveRouter);
 router.use("/backoffice", backofficeRouter);
 router.use("/admin", adminRouter);
+router.use(publicRouter);
 
 export default router;
