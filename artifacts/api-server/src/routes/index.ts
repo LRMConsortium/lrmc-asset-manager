@@ -31,6 +31,7 @@ import { mountEmploymentVerificationRoutes } from "../documents/employmentVerifi
 import { mountIdentityConfirmationRoutes } from "../documents/identityConfirmation";
 import { mountMaritalStatusVerificationRoutes } from "../documents/maritalStatusVerification";
 import { mountBirthRecordConfirmationRoutes } from "../documents/birthRecordConfirmation";
+import { mountCriminalBackgroundCheckRoutes } from "../documents/criminalBackgroundCheck";
 
 const router: IRouter = Router();
 
@@ -66,5 +67,6 @@ mountEmploymentVerificationRoutes(router, adminRouter, publicRouter);
 mountIdentityConfirmationRoutes(router, adminRouter, publicRouter);
 mountMaritalStatusVerificationRoutes(router, adminRouter, publicRouter);
 mountBirthRecordConfirmationRoutes(router, adminRouter, publicRouter);
+mountCriminalBackgroundCheckRoutes(router, adminRouter, publicRouter);
 
 export default router;
