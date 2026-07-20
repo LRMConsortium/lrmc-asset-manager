@@ -27,6 +27,7 @@ import { mountRentalAgreementRoutes } from "../documents/rentalAgreement";
 import { mountTenantIntakeRoutes } from "../documents/tenantIntake";
 import { mountPropertyOwnerVerificationRoutes } from "../documents/propertyOwnerVerification";
 import { mountResidencyConfirmationRoutes } from "../documents/residencyConfirmation";
+import { mountEmploymentVerificationRoutes } from "../documents/employmentVerification";
 
 const router: IRouter = Router();
 
@@ -58,5 +59,6 @@ mountRentalAgreementRoutes(router, adminRouter, publicRouter);
 mountTenantIntakeRoutes(router, adminRouter, publicRouter);
 mountPropertyOwnerVerificationRoutes(router, adminRouter, publicRouter);
 mountResidencyConfirmationRoutes(router, adminRouter, publicRouter);
+mountEmploymentVerificationRoutes(router, adminRouter, publicRouter);
 
 export default router;
