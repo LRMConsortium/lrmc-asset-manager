@@ -13,6 +13,7 @@ import {
   getMyMembershipCertificate,
 } from "../controllers/membershipsController";
 import { requireApprovedMembership } from "../middlewares/requireApprovedMembership";
+import { createProofOfStay, getProofOfStayById } from "../controllers/proofOfStayController";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,8 @@ router.post("/memberships/:id/checkout", requireAuth, checkoutMembership);
 router.post("/memberships/:id/mobile-money-checkout", requireAuth, mobileMoneyCheckout);
 router.post("/memberships/:id/kyc", requireAuth, submitMembershipKyc);
 router.patch("/memberships/:id/kyc", requireAdmin, reviewMembershipKyc);
+
+router.post("/documents/proof-of-stay", requireAuth, createProofOfStay);
+router.get("/documents/proof-of-stay/:id", requireAuth, getProofOfStayById);
 
 export default router;
