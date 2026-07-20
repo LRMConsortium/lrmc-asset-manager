@@ -10,13 +10,16 @@ import {
   mobileMoneyCheckout,
   submitMembershipKyc,
   reviewMembershipKyc,
+  getMyMembershipCertificate,
 } from "../controllers/membershipsController";
+import { requireApprovedMembership } from "../middlewares/requireApprovedMembership";
 
 const router: IRouter = Router();
 
 router.get("/memberships", requireAdmin, listMemberships);
 router.post("/memberships", requireAuth, createMembership);
 router.get("/memberships/me", requireAuth, getMyMembership);
+router.get("/memberships/me/certificate", requireAuth, requireApprovedMembership, getMyMembershipCertificate);
 router.get("/memberships/:id", requireAdmin, getMembership);
 router.patch("/memberships/:id", requireAdmin, updateMembership);
 router.post("/memberships/:id/checkout", requireAuth, checkoutMembership);
