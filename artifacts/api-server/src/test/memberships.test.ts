@@ -8,7 +8,7 @@ import { fulfillMembershipCheckout } from "../lib/membershipFulfillment";
 async function createMembership(agent: Awaited<ReturnType<typeof createMemberUser>>["agent"]) {
   const res = await agent.post("/api/memberships").send({ type: "premium" });
   expect(res.status).toBe(201);
-  return res.body.id as number;
+  return res.body.membership.id as number;
 }
 
 describe("memberships status validation", () => {

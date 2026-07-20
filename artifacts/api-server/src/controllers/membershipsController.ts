@@ -84,7 +84,86 @@ export async function createMembership(req: Request, res: Response) {
     })
     .returning();
 
-  return res.json({ membership });
+  return res.status(201).json({ membership });
+}
+
+export async function startMembershipCheckout(req: Request, res: Response) {
+  const userId = req.session!.userId;
+
+  const [membership] = await db
+    .select()
+    .from(membershipsTable)
+    .where(eq(membershipsTable.userId, userId))
+    .limit(1);
+
+  if (!membership) {
+    return res.status(404).json({ error: "Membership not found" });
+  }
+
+  // Stripe path
+  if (req.body.method === "stripe") {
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1);
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const { checkoutUrl, sessionId } = await createMembershipCheckoutSession({
+      membershipId: membership.id,
+      type: membership.type,
+      buyerEmail: user.email,
+      feeCents: getMembershipFeeCents(membership.type),
+    });
+
+    await db
+      .update(membershipsTable)
+      .set({ stripeCheckoutSessionId: sessionId })
+      .where(eq(membershipsTable.id, membership.id));
+
+    return res.json({ checkoutUrl });
+  }
+
+  // Flutterwave path
+  if (req.body.method === "flutterwave") {
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1);
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const feeCents = getMembershipFeeCents(membership.type);
+    const txRef = `LRMC-MEM-${membership.id}-${Date.now()}`;
+    const phone = (req.body?.phone as string | undefined) ?? user.phone ?? "";
+    const redirectUrl = `${getWebBaseUrl()}/memberships?checkout=success&source=flutterwave`;
+
+    const checkoutUrl = await createFlutterwavePaymentLink({
+      txRef,
+      amountUsd: feeCents / 100,
+      customerEmail: user.email,
+      customerName: user.fullName,
+      customerPhone: phone,
+      description: `LRMC ${membership.type} membership fee`,
+      redirectUrl,
+      meta: { membership_id: String(membership.id) },
+    });
+
+    await db
+      .update(membershipsTable)
+      .set({ flutterwaveRef: txRef })
+      .where(eq(membershipsTable.id, membership.id));
+
+    return res.json({ checkoutUrl });
+  }
+
+  return res.status(400).json({ error: "Invalid payment method" });
 }
 
 export async function getMyMembership(req: Request, res: Response): Promise<void> {
