@@ -22,6 +22,7 @@ import adminRouter from "./admin";
 import publicRouter from "./public";
 import documentsRouter from "./documents";
 import documentsProofOfStayRouter from "./documentsProofOfStay";
+import { mountHostConfirmationRoutes } from "../documents/hostConfirmation";
 
 const router: IRouter = Router();
 
