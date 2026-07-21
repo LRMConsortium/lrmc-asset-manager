@@ -117,6 +117,6 @@ export async function getAllPendingDocuments(req: Request, res: Response) {
 ------------------------------------------------------- */
 
 export function mountHqAggregatorRoutes(appRouter: Router, adminRouter: Router) {
-  appRouter.get("/documents/hq/summary", requireAuth, getMyHqSummary);
+  appRouter.get("/documents/member/summary", requireAuth, getMyHqSummary);
   adminRouter.get("/documents/hq/pending", requireAdmin, getAllPendingDocuments);
 }

@@ -80,7 +80,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: Home },
-    { href: "/hq", label: "HQ Documents", icon: ClipboardList },
+    { href: "/member/documents", label: "My Documents", icon: ClipboardList },
     { href: "/memberships", label: "Memberships", icon: Users },
     { href: "/properties", label: "Properties", icon: Building2 },
     { href: "/land", label: "Land Registry", icon: Map },

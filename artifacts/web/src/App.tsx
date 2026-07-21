@@ -35,7 +35,7 @@ import Messages from '@/pages/messages';
 import Tickets from '@/pages/tickets';
 import Settings from '@/pages/settings';
 import Assets from '@/pages/assets';
-import HQ from '@/pages/hq';
+import MembersDocumentsPage from '@/pages/member-documents';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,7 +93,7 @@ function Router() {
       <Route path="/tickets" component={() => <ProtectedRoute component={Tickets} />} />
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/assets" component={() => <ProtectedRoute component={Assets} />} />
-      <Route path="/hq" component={() => <ProtectedRoute component={HQ} />} />
+      <Route path="/member/documents" component={() => <ProtectedRoute component={MembersDocumentsPage} />} />
 
       {/* Admin Only Routes */}
       <Route path="/prospecting" component={() => <ProtectedRoute component={Prospecting} adminOnly />} />

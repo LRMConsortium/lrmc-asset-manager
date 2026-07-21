@@ -1,0 +1,129 @@
+AGENT INSTRUCTION — COMPLETE LRMC ARCHITECTURE CORRECTION (ONE PATCH)
+Goal:
+Correct the LRMC platform so that:
+
+HQ = internal building
+
+Admin Area = inside HQ
+
+Back Office = inside Admin Area
+
+Members’ Area = external, NOT part of HQ
+
+No member-facing code uses “HQ”
+
+No member-facing routes use “HQ”
+
+No member-facing API paths use “HQ”
+
+No member-facing UI labels use “HQ”
+
+The Document Engine remains in the Back Office
+
+The Members’ Area gets its own correct routes, labels, and API paths
+
+Apply all changes below in one unified patch.
+
+1. FRONTEND — Members’ Area Corrections
+Rename the Members’ Document Page
+File: apps/member/src/pages/hq.tsx  
+Rename file → apps/member/src/pages/member-documents.tsx
+
+Inside the file:
+
+Rename default export:
+
+ts
+export default function MembersDocumentsPage()
+Change header:
+
+tsx
+<h1 className="text-3xl font-serif font-bold">Members’ Document Center</h1>
+<p className="text-primary-foreground/80 mt-1 text-sm">
+  Submit, track, and manage all your official LRMC documents.
+</p>
+Change React Query keys:
+
+ts
+queryKey: ["member-documents-summary"]
+Change invalidateQueries:
+
+ts
+queryClient.invalidateQueries({ queryKey: ["member-documents-summary"] })
+Update the Member Route
+File: apps/member/src/router.tsx  
+Replace:
+
+tsx
+<Route path="/hq" element={<HQ />} />
+With:
+
+tsx
+<Route path="/member/documents" element={<MembersDocumentsPage />} />
+Update the Member Sidebar
+File: apps/member/src/components/Sidebar.tsx  
+Replace:
+
+ts
+{ label: "HQ Documents", icon: ClipboardList, href: "/hq" }
+With:
+
+ts
+{ label: "My Documents", icon: ClipboardList, href: "/member/documents" }
+Place this under the Members’ Area section.
+
+2. BACKEND — API Corrections
+Rename the Member Summary Endpoint
+File: artifacts/api-server/src/documents/hqAggregator.ts
+
+Replace:
+
+ts
+appRouter.get("/documents/hq/summary", requireAuth, getMyHqSummary)
+With:
+
+ts
+appRouter.get("/documents/member/summary", requireAuth, getMyHqSummary)
+Update the Frontend API Call
+In member-documents.tsx:
+
+Replace:
+
+ts
+fetch(`${base}api/documents/hq/summary`)
+With:
+
+ts
+fetch(`${base}api/documents/member/summary`)
+3. ENSURE HQ IS INTERNAL ONLY
+Search the entire apps/member folder for:
+
+“HQ”
+
+“hq”
+
+“HQ Documents”
+
+“hq-summary”
+
+Replace all with:
+
+“Members’ Area”
+
+“My Documents”
+
+“member-documents-summary”
+
+Do not change any HQ, Admin Area, or Back Office code in:
+
+apps/admin
+
+apps/backoffice
+
+artifacts/api-server/src/admin
+
+artifacts/api-server/src/backoffice
+
+Those remain internal.
+
+END OF AGENT INSTRUCTION

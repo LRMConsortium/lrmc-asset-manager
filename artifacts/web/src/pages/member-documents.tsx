@@ -300,14 +300,14 @@ function StatusBadge({ status }: { status?: string }) {
 
 // ── Main HQ page ──────────────────────────────────────────────────────────────
 
-export default function HQ() {
+export default function MembersDocumentsPage() {
   const [activeType, setActiveType] = useState<DocTypeCfg | null>(null)
   const base = import.meta.env.BASE_URL
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ["hq-summary"],
+    queryKey: ["member-documents-summary"],
     queryFn: async () => {
-      const res = await fetch(`${base}api/documents/hq/summary`, { credentials: "include" })
+      const res = await fetch(`${base}api/documents/member/summary`, { credentials: "include" })
       if (!res.ok) throw new Error("Failed to fetch summary")
       return res.json() as Promise<{ summary: Record<string, any[]> }>
     },
@@ -330,9 +330,9 @@ export default function HQ() {
           <ClipboardList className="w-48 h-48" />
         </div>
         <div className="relative z-10">
-          <h1 className="text-3xl font-serif font-bold">LRMC Document HQ</h1>
+          <h1 className="text-3xl font-serif font-bold">Members' Document Center</h1>
           <p className="text-primary-foreground/80 mt-1 text-sm">
-            Submit, track, and manage all your official consortium documents.
+            Submit, track, and manage all your official LRMC documents.
           </p>
         </div>
         <div className="relative z-10 text-sm text-primary-foreground/70 font-medium">
@@ -479,7 +479,7 @@ function DocForm({ docType, onSuccess }: { docType: DocTypeCfg; onSuccess: () =>
       return res.json()
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["hq-summary"] })
+      queryClient.invalidateQueries({ queryKey: ["member-documents-summary"] })
       toast({ title: "Document submitted", description: `${docType.title} is now under review.` })
       form.reset()
       onSuccess()
