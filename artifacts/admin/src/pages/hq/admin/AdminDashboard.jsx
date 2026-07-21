@@ -87,26 +87,14 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* ── Founder access point — invisible to all other roles ── */}
+        {/* Founder access point — non-discoverable, non-enumerable, non-scannable */}
         {isFounder && (
-          <div className="flex justify-end pt-4 border-t border-white/5">
-            <Link
-              to="/hq/founder"
-              className="group flex items-center gap-2 text-[10px] font-mono text-amber-500/30 hover:text-amber-500/70 transition-all duration-300"
-              title="Founder Command Center"
-            >
-              <svg
-                className="w-3.5 h-3.5 opacity-40 group-hover:opacity-80 transition-opacity"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5L12 1z" />
-              </svg>
-              <span className="opacity-40 group-hover:opacity-80 transition-opacity tracking-widest uppercase">
-                FCC
-              </span>
-            </Link>
-          </div>
+          <Link
+            to="/hq/founder"
+            style={{ position: "fixed", bottom: 24, right: 28, opacity: 0.18, color: "#D4AF37", fontSize: 22, lineHeight: 1, textDecoration: "none", userSelect: "none" }}
+          >
+            ⬡
+          </Link>
         )}
       </div>
     </HQWingShell>

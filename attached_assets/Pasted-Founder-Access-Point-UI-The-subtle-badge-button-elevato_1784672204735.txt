@@ -1,0 +1,270 @@
+Founder Access Point (UI)
+The subtle badge/button/elevator/door inside HQ
+This must be:
+
+Invisible to all non‑founders
+
+Non‑discoverable
+
+Non‑enumerable
+
+Non‑scannable
+
+Non‑indexable
+
+Non‑interactive unless founder
+
+Subtle, elegant, sovereign
+
+Recommended UI Element: The Gold Hexagon Crest (⬡)
+Placed in the bottom‑right corner of the Admin Dashboard.
+
+Behavior
+Appears only if role === "founder"
+
+No text
+
+No tooltip
+
+No hover animation
+
+No label
+
+No menu entry
+
+No sidebar entry
+
+No top‑nav entry
+
+No routing hint
+
+No visible affordance
+
+Interaction
+Click → fade transition → FCC Landing Page
+
+No URL preview
+
+No visible route change until page loads
+
+No breadcrumbs
+
+This is how sovereign access points work in real institutions.
+
+🜁 B. FCC Landing Page — The Sovereign Command Interface
+This is the apex room of LRMC.
+
+Visual Identity
+Black marble background
+
+Gold accents
+
+Thin amber highlights
+
+Serif typography
+
+Minimalistic layout
+
+No clutter
+
+No cards
+
+No tiles
+
+No icons except the crest
+
+Sections
+Sovereign Overview
+
+Treasury balance
+
+Risk alerts
+
+Settlement batches
+
+Region health
+
+Compliance status
+
+System health
+
+Founder Controls
+
+Treasury master controls
+
+RBAC matrix editor
+
+Region management
+
+Compliance enforcement
+
+System overrides
+
+Institutional Logs
+
+All audit logs
+
+All escalations
+
+All overrides
+
+All risk events
+
+All document anomalies
+
+All staff/admin actions
+
+Tone
+Quiet
+
+Serious
+
+Minimal
+
+Institutional
+
+Apex authority
+
+This page should feel like entering a sovereign chamber.
+
+🜄 C. FCC Visual Identity — Colors, Typography, Symbolism
+Color Palette
+Obsidian Black (#0A0A0A) — Sovereign background
+
+Founder Gold (#D4AF37) — Apex accents
+
+Amber Signal (#FFB000) — Alerts & highlights
+
+Slate Grey (#1F1F1F) — Panels
+
+Cloud White (#F5F5F5) — Text
+
+Typography
+Serif for titles (institutional authority)
+
+Sans-serif for body (clarity)
+
+Symbolism
+Hexagon (⬡) — Stability, governance, structure
+
+Thin gold line — Sovereign boundary
+
+Marble texture — Institutional permanence
+
+Motion
+Minimal
+
+Slow fades
+
+No bounce
+
+No slide
+
+No pop
+
+FCC must feel timeless.
+
+🜃 D. FCC Security Model — Audit Logs, Overrides, Policy Enforcement
+FCC is the root authority.
+
+Security Rules
+Only requireFounder
+
+No other role can ever access
+
+No public route
+
+No global nav entry
+
+No sidebar entry
+
+No breadcrumbs
+
+No visible URL hints
+
+Audit Logging
+Every action logs:
+
+Founder ID
+
+IP
+
+Timestamp
+
+Action
+
+Target subsystem
+
+Before/after values
+
+Severity level
+
+Overrides
+FCC can override:
+
+Treasury
+
+Settlements
+
+RBAC
+
+Regions
+
+Compliance
+
+Document Engine
+
+Staff/Admin actions
+
+Policy Enforcement
+FCC can:
+
+Create policies
+
+Publish policies
+
+Enforce policies
+
+Revoke policies
+
+Freeze accounts
+
+Lock permissions
+
+Trigger compliance events
+
+FCC is the institutional sovereign.
+
+🜅 E. FCC → HQ Authority Flow — How Decisions Propagate Downward
+FCC decisions cascade through the entire LRMC hierarchy.
+
+Flow
+FCC sets policy
+
+HQ receives policy
+
+Admin enforces policy
+
+Back Office executes policy
+
+Members experience policy
+
+Public sees policy effects
+
+Examples
+FCC adjusts treasury → Admin sees new balance → Staff sees new limits → Members see new fees
+
+FCC updates RBAC → Admin roles change → Staff permissions change → Members see new features
+
+FCC adds region → HQ updates region list → Admin assigns staff → Members see new region options
+
+FCC enforces compliance → Admin receives alerts → Staff processes cases → Members see status changes
+
+FCC is the source.
+HQ is the executor.
+Admin is the manager.
+Staff is the operator.
+Members are the clients.
+Public is the audience.
+
+This is the correct institutional hierarchy.
