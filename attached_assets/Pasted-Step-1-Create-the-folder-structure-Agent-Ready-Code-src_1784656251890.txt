@@ -1,0 +1,129 @@
+Step 1 — Create the folder structure (Agent‑Ready)
+Code
+src/pages/hq/admin/
+  AdminDashboard.jsx
+  AdminMembers.jsx
+  AdminTreasury.jsx
+  AdminDocuments.jsx
+  AdminCompliance.jsx
+
+src/pages/hq/backoffice/
+  BackofficeDashboard.jsx
+  BackofficeDocuments.jsx
+  BackofficeIntake.jsx
+  BackofficeCases.jsx
+  BackofficeAutomation.jsx
+This keeps the two wings physically separated in the codebase.
+
+Step 2 — Create the route map (Agent‑Ready)
+Admin Area routes:
+Code
+/hq/admin
+/hq/admin/members
+/hq/admin/treasury
+/hq/admin/documents
+/hq/admin/compliance
+Back Office routes:
+Code
+/hq/backoffice
+/hq/backoffice/documents
+/hq/backoffice/intake
+/hq/backoffice/cases
+/hq/backoffice/automation
+Step 3 — Apply middleware (Agent‑Ready)
+Admin Area:
+Code
+requireExecutive
+Back Office:
+Code
+requireStaff
+This ensures no staff can access Admin, and no member can access Back Office.
+
+Step 4 — Build shared components (Agent‑Ready)
+These components can be used by both wings:
+
+Code
+src/components/hq/PortalCard.jsx
+src/components/hq/SectionHeader.jsx
+src/components/hq/MetricCard.jsx
+src/components/hq/TaskList.jsx
+src/components/hq/DocumentTable.jsx
+This allows simultaneous development without duplication.
+
+Step 5 — Build Admin Area UI (Agent‑Ready)
+AdminDashboard.jsx
+Executive overview
+
+High‑level metrics
+
+Treasury snapshot
+
+Compliance alerts
+
+Member statistics
+
+AdminDocuments.jsx
+Document review center
+
+Staff escalations
+
+Executive overrides
+
+AdminTreasury.jsx
+Treasury controls
+
+Risk dashboard
+
+Settlement logs
+
+AdminMembers.jsx
+Member registry
+
+Residency status
+
+Host/Tenant relationships
+
+AdminCompliance.jsx
+Audit logs
+
+Policy enforcement
+
+RBAC matrix viewer
+
+Step 6 — Build Back Office UI (Agent‑Ready)
+BackofficeDashboard.jsx
+Staff overview
+
+Work queue
+
+Pending documents
+
+Intake alerts
+
+BackofficeDocuments.jsx
+Document processing
+
+Verification tools
+
+Staff notes
+
+BackofficeIntake.jsx
+New member intake
+
+Residency verification
+
+Host confirmation
+
+BackofficeCases.jsx
+Case files
+
+Staff assignments
+
+Escalation paths
+
+BackofficeAutomation.jsx
+Workflow triggers
+
+Auto‑routing rules
+
+Staff task automation
