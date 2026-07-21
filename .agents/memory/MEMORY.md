@@ -10,3 +10,5 @@
 - [Rate limiter test-suite exemption pattern](ratelimit-test-exemption.md) — new rate limiters on high-volume auth routes need `skip: () => NODE_ENV === "test"` or the authz suite (hundreds of registrations/run) trips them.
 - [Assets module integration](assets-module-integration.md) — drizzle push blocked by memberships unique constraint; use direct SQL for new tables. Orval clean mode drops hand-named schemas not in spec.
 - [requireAuth import path](requireauth-import-path.md) — Copilot emits `middleware/requireAuth`; correct to `middlewares/auth` (backoffice routes: `../../middlewares/auth`, rbac dir: `../middlewares/auth`).
+- [permissionSeeds matrix must match roles array](rbac-seeds-matrix-roles-sync.md) — every key in the `matrix` block of permissionSeeds.json must also appear in the `roles` array; a stale matrix key causes `ingestRBACSeeds` to crash on `role!.id`.
+- [createFounderUser test helper](authz-test-schema-gotchas.md) — when routes are guarded by `requireFounder`, authz tests need `createFounderUser` (not `createAdminUser`); helper mirrors `createAdminUser` but sets role to "founder" after register then re-logs in.

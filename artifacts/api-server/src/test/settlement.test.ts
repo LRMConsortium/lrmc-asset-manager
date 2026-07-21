@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { eq } from "drizzle-orm";
 import { db, usersTable, authTokensTable } from "@workspace/db";
-import { createMemberUser, createAdminUser, anonymousAgent, app } from "./helpers";
+import { createMemberUser, createAdminUser, createFounderUser, anonymousAgent, app } from "./helpers";
 
 describe("settlement-obligations routes — forged / invalid session cookie", () => {
   it("returns 401 on GET /settlement-obligations when the session cookie is forged", async () => {
@@ -49,7 +49,7 @@ describe("settlement-obligations routes — access control", () => {
   });
 
   it("allows an admin to list settlement obligations", async () => {
-    const admin = await createAdminUser("settlement-admin");
+    const admin = await createFounderUser("settlement-admin");
     const res = await admin.agent.get("/api/settlement-obligations");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
@@ -71,7 +71,7 @@ describe("settlement-obligations routes — access control", () => {
   });
 
   it("returns 404 (not 401/403) when an admin patches a non-existent obligation", async () => {
-    const admin = await createAdminUser("settlement-patch-admin");
+    const admin = await createFounderUser("settlement-patch-admin");
     const res = await admin.agent
       .patch("/api/settlement-obligations/999999999")
       .send({ status: "settled" }); // valid enum value: pending | settled | overdue
@@ -95,7 +95,7 @@ describe("settlement-obligations routes — session role re-sync (demotion guard
   it(
     "an admin demoted to member in the DB immediately loses access to GET /settlement-obligations",
     async () => {
-      const admin = await createAdminUser("settlement-demotion");
+      const admin = await createFounderUser("settlement-demotion");
 
       // Confirm access while still an admin.
       const before = await admin.agent.get("/api/settlement-obligations");
@@ -130,7 +130,7 @@ describe("settlement-obligations routes — deleted-user session guard", () => {
   it(
     "returns 401 on GET /settlement-obligations when the admin's user row has been deleted",
     async () => {
-      const admin = await createAdminUser("settlement-deleted-get");
+      const admin = await createFounderUser("settlement-deleted-get");
 
       // Confirm access while the user row still exists.
       const before = await admin.agent.get("/api/settlement-obligations");
@@ -154,7 +154,7 @@ describe("settlement-obligations routes — deleted-user session guard", () => {
   it(
     "returns 401 on PATCH /settlement-obligations/:id when the admin's user row has been deleted",
     async () => {
-      const admin = await createAdminUser("settlement-deleted-patch");
+      const admin = await createFounderUser("settlement-deleted-patch");
 
       // Confirm access while the user row still exists (non-existent ID → 404,
       // which proves the request reached the route handler as an authorised admin).

@@ -104,26 +104,6 @@
       "edit_rbac"
     ],
 
-    "executive": [
-      "view_finance",
-      "approve_payouts",
-
-      "view_compliance",
-      "audit_compliance",
-
-      "view_staff",
-
-      "view_marketplace",
-
-      "view_documents",
-
-      "view_support",
-
-      "view_analytics",
-
-      "view_settings"
-    ],
-
     "staff": [
       "view_finance",
 

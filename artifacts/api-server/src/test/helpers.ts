@@ -155,6 +155,40 @@ export async function createAdminUser(prefix = "admin"): Promise<TestUser> {
   return { id: registerRes.body.id, email, password, agent };
 }
 
+/** Registers a fresh user and promotes it to founder directly in the DB, then logs in. */
+export async function createFounderUser(prefix = "founder"): Promise<TestUser> {
+  const email = uniqueEmail(prefix);
+  const password = "Test-Password-123!";
+  const registerAgent = request.agent(app);
+
+  const registerRes = await registerAgent.post("/api/auth/register").send({
+    email,
+    password,
+    fullName: `Test Founder ${email}`,
+    phone: "+220 000 0000",
+  });
+
+  if (registerRes.status !== 201) {
+    throw new Error(
+      `Failed to register test founder: ${registerRes.status} ${JSON.stringify(registerRes.body)}`,
+    );
+  }
+
+  await db
+    .update(usersTable)
+    .set({ role: "founder", emailVerifiedAt: new Date() })
+    .where(eq(usersTable.id, registerRes.body.id));
+
+  // Log in again with a fresh agent so the session reflects the founder role.
+  const agent = request.agent(app);
+  const loginRes = await agent.post("/api/auth/login").send({ email, password });
+  if (loginRes.status !== 200) {
+    throw new Error(`Failed to log in test founder: ${loginRes.status} ${JSON.stringify(loginRes.body)}`);
+  }
+
+  return { id: registerRes.body.id, email, password, agent };
+}
+
 /** An unauthenticated supertest agent, for asserting 401s. */
 export function anonymousAgent(): ReturnType<typeof request.agent> {
   return request.agent(app);

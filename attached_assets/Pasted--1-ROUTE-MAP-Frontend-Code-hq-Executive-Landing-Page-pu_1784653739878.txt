@@ -1,0 +1,234 @@
+✅ 1. ROUTE MAP (Frontend)
+Code
+/hq                     → Executive Landing Page (public)
+/hq/lobby               → Headquarters Lobby (pre-auth)
+/hq/login               → Executive Login Page (public)
+/hq/main                → Headquarters Main Suite (protected)
+
+/hq/admin               → Admin Area (protected)
+/hq/backoffice          → Back Office (protected)
+/hq/members             → Members Area (protected)
+/hq/public              → Public Portal (public)
+✅ 2. MIDDLEWARE REQUIREMENTS (Backend)
+Code
+requireExecutive   → founder | admin
+requireStaff       → staff | admin | founder
+requireMember      → member | staff | admin | founder
+requireGuest       → guest
+Apply:
+
+/hq/main → requireExecutive
+
+/hq/admin → requireExecutive
+
+/hq/backoffice → requireStaff
+
+/hq/members → requireMember
+
+/hq/public → no auth
+
+✅ 3. EXECUTIVE LANDING PAGE (Component + Behavior)
+File: src/pages/hq/HQLanding.jsx
+Code
+import { Link } from "react-router-dom";
+
+export default function HQLanding() {
+  return (
+    <div className="hq-landing">
+      <div className="hq-hero">
+        <h1 className="hq-marquee">Legacy Rental Management Consortium</h1>
+        <p className="hq-subtitle">
+          Institutional Headquarters for Residency, Housing, Treasury, and Governance.
+        </p>
+        <Link to="/hq/lobby" className="hq-button">
+          Enter Headquarters
+        </Link>
+      </div>
+    </div>
+  );
+}
+Behavior:
+Public page
+
+No authentication
+
+CTA → /hq/lobby
+
+✅ 4. HEADQUARTERS LOBBY (Pre‑Auth)
+File: src/pages/hq/HQLobby.jsx
+Code
+import { Link } from "react-router-dom";
+
+export default function HQLobby() {
+  return (
+    <div className="hq-lobby">
+      <div className="hq-lobby-content">
+        <h2>Welcome to LRMC Headquarters</h2>
+        <p>Access to the Headquarters is restricted to Executive roles.</p>
+
+        <div className="hq-exec-panel">
+          <h3>Executive Entrance</h3>
+          <Link to="/hq/login" className="hq-button">
+            Executive Login
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+Behavior:
+Public page
+
+No authentication
+
+Leads to Executive Login
+
+✅ 5. EXECUTIVE LOGIN PAGE
+File: src/pages/hq/HQLogin.jsx
+Code
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+
+export default function HQLogin() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    try {
+      const res = await axios.post("/auth/login", { email, password });
+      const role = res.data.role;
+
+      if (role === "admin" || role === "founder") {
+        navigate("/hq/main");
+      } else {
+        setError("Unauthorized: Executive access only.");
+      }
+    } catch (err) {
+      setError("Invalid credentials.");
+    }
+  }
+
+  return (
+    <div className="hq-login">
+      <form onSubmit={handleLogin} className="hq-login-form">
+        <h2>Executive Login</h2>
+
+        <input
+          type="email"
+          placeholder="executive@africalrmc.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+
+        {error && <p className="hq-error">{error}</p>}
+
+        <button type="submit" className="hq-button">
+          Access Headquarters
+        </button>
+      </form>
+    </div>
+  );
+}
+Behavior:
+Calls /auth/login
+
+Checks role
+
+Only admin or founder → /hq/main
+
+Others → error message
+
+✅ 6. HEADQUARTERS MAIN SUITE (Penthouse Command Center)
+File: src/pages/hq/HQMain.jsx
+Code
+import { Link } from "react-router-dom";
+
+export default function HQMain() {
+  return (
+    <div className="hq-main">
+      <header className="hq-header">
+        <h1 className="hq-marquee">LRMC Headquarters</h1>
+        <span className="hq-role-badge">Executive</span>
+        <Link to="/hq" className="hq-logout">Logout</Link>
+      </header>
+
+      <div className="hq-suite">
+        <div className="hq-window north">
+          <Link to="/hq/admin" className="hq-window-link">
+            Admin Area
+          </Link>
+        </div>
+
+        <div className="hq-window east">
+          <Link to="/hq/backoffice" className="hq-window-link">
+            Back Office
+          </Link>
+        </div>
+
+        <div className="hq-window south">
+          <Link to="/hq/members" className="hq-window-link">
+            Members Area
+          </Link>
+        </div>
+
+        <div className="hq-window west">
+          <Link to="/hq/public" className="hq-window-link">
+            Public Portal
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+Behavior:
+Protected by requireExecutive
+
+Four institutional portals:
+
+Admin Area
+
+Back Office
+
+Members Area
+
+Public Portal
+
+⭐ 7. BACKEND ROUTES (Agent‑Ready)
+Auth Route
+Code
+POST /auth/login
+→ returns { token, role }
+Protected HQ Routes
+Code
+GET /hq/main        → requireExecutive
+GET /hq/admin       → requireExecutive
+GET /hq/backoffice  → requireStaff
+GET /hq/members     → requireMember
+GET /hq/public      → no auth
+⭐ 8. SECURITY NOTES (Agent Should Apply)
+All HQ routes must use JWT auth
+
+Executive login must log:
+
+timestamp
+
+IP
+
+role
+
+success/failure
+
+Sessions must expire
+
+No staff/member/guest can ever reach /hq/main

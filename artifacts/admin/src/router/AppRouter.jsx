@@ -15,6 +15,11 @@ import AuditLogPage from "../pages/AuditLogPage";
 import AdminDashboardPage from "../pages/AdminDashboardPage";
 import DocumentReviewCenter from "../backoffice/modules/Documents/DocumentReviewCenter";
 
+import HQLanding from "../pages/hq/HQLanding";
+import HQLobby from "../pages/hq/HQLobby";
+import HQLogin from "../pages/hq/HQLogin";
+import HQMain from "../pages/hq/HQMain";
+
 export default function AppRouter() {
   return (
     <BrowserRouter basename="/admin">
@@ -101,6 +106,46 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
+
+        {/* HQ — public pages */}
+        <Route path="/hq" element={<HQLanding />} />
+        <Route path="/hq/lobby" element={<HQLobby />} />
+        <Route path="/hq/login" element={<HQLogin />} />
+
+        {/* HQ — protected pages */}
+        <Route
+          path="/hq/main"
+          element={
+            <ProtectedRoute allow={["admin", "founder"]}>
+              <HQMain />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hq/admin"
+          element={
+            <ProtectedRoute allow={["admin", "founder"]}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hq/backoffice"
+          element={
+            <ProtectedRoute allow={["staff", "admin", "founder"]}>
+              <ExecutiveDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hq/members"
+          element={
+            <ProtectedRoute allow={["member", "staff", "admin", "founder"]}>
+              <ClientDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/hq/public" element={<RoleAccessHome />} />
 
         {/* Auth */}
         <Route path="/login" element={<Login />} />

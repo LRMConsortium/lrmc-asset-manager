@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { eq } from "drizzle-orm";
 import { db, usersTable, authTokensTable } from "@workspace/db";
-import { createMemberUser, createAdminUser, anonymousAgent, app } from "./helpers";
+import { createMemberUser, createAdminUser, createFounderUser, anonymousAgent, app } from "./helpers";
 
 
 describe("risk-events routes — forged / invalid session cookie", () => {
@@ -50,7 +50,7 @@ describe("risk-events routes — access control", () => {
   });
 
   it("allows an admin to list risk events", async () => {
-    const admin = await createAdminUser("risk-admin");
+    const admin = await createFounderUser("risk-admin");
     const res = await admin.agent.get("/api/risk-events");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
@@ -72,7 +72,7 @@ describe("risk-events routes — access control", () => {
   });
 
   it("returns 404 (not 401/403) when an admin patches a non-existent risk event", async () => {
-    const admin = await createAdminUser("risk-patch-admin");
+    const admin = await createFounderUser("risk-patch-admin");
     const res = await admin.agent
       .patch("/api/risk-events/999999999")
       .send({ status: "resolved" });
@@ -96,7 +96,7 @@ describe("risk-events routes — expired session (user row deleted)", () => {
   it(
     "returns 401 on risk-events routes when the session owner's user row has been deleted",
     async () => {
-      const admin = await createAdminUser("risk-deleted-user");
+      const admin = await createFounderUser("risk-deleted-user");
 
       // Confirm the session is valid before deletion.
       const before = await admin.agent.get("/api/risk-events");
@@ -141,7 +141,7 @@ describe("risk-events routes — session role re-sync (demotion guard)", () => {
   it(
     "an admin demoted to member in the DB immediately loses access to GET /risk-events",
     async () => {
-      const admin = await createAdminUser("risk-demotion");
+      const admin = await createFounderUser("risk-demotion");
 
       // Confirm access while still an admin.
       const before = await admin.agent.get("/api/risk-events");

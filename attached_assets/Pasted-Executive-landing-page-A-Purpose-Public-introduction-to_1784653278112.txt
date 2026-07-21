@@ -1,0 +1,115 @@
+Executive landing page (A)
+Purpose: Public introduction to Headquarters, no auth, pure brand.
+
+Route: /hq
+
+Hero section:
+
+Background: Elegant photo of a penthouse office suite at dusk.
+
+Marquee text:
+
+Font: Cinzel Decorative, weight 700–900
+
+Text: Legacy Rental Management Consortium
+
+Subheading: One‑line institutional statement (e.g. “Institutional Headquarters for Residency, Housing, and Treasury Operations.”)
+
+Content blocks:
+
+What is the Headquarters? Short paragraph.
+
+Four pillars: Admin Area, Back Office, Members Area, Public (each a short description).
+
+Primary CTA:
+
+Button: “Enter Headquarters”
+
+Action: Navigate to /hq/lobby (no login yet).
+
+Headquarters lobby (pre‑auth) (B)
+Purpose: Transitional space between public and Executive gate.
+
+Route: /hq/lobby
+
+Visual layout:
+
+Warmly lit lobby, reception desk, skyline behind.
+
+Subtle copy: “Access to LRMC Headquarters is restricted to Executive roles.”
+
+Elements:
+
+Info panel: Brief explanation of HQ and role‑based access.
+
+Executive entrance panel: Frosted glass card on the right:
+
+Title: “Executive Entrance”
+
+Button: “Executive Login”
+
+Action: Navigate to /hq/login.
+
+Executive login page (B, continued)
+Purpose: Single gate to full HQ access.
+
+Route: /hq/login
+
+Form:
+
+Email (e.g. executive@africalrmc.com)
+
+Password
+
+Button: “Access Headquarters”
+
+Behavior (for the Agent to implement):
+
+POST /auth/login → returns token with role.
+
+On success and role ∈ {founder, admin/executive} → redirect to /hq/main.
+
+On failure → show soft error, stay on /hq/login.
+
+Security hooks:
+
+Use requireExecutive middleware on /hq/main and all HQ routes.
+
+Log all successful/failed Executive logins to an audit trail.
+
+Headquarters main suite (C)
+Purpose: Authenticated penthouse HQ with four institutional portals.
+
+Route: /hq/main (protected by requireExecutive)
+
+Layout:
+
+Background: Penthouse office, city skyline.
+
+Center: Desk / workspace representing command center.
+
+Four glass wall panels around the room:
+
+Admin Area — North window
+
+Link: /hq/admin
+
+Back Office — East window
+
+Link: /hq/backoffice
+
+Members Area — South window
+
+Link: /hq/members
+
+Public — West window
+
+Link: /hq/public
+
+Top bar:
+
+Small wordmark in Cinzel Decorative.
+
+User badge: “Executive”.
+
+Logout button → clears session, returns to /hq.

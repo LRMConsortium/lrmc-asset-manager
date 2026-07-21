@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import { db, membershipsTable, usersTable, authTokensTable } from "@workspace/db";
-import { createMemberUser, createAdminUser, createMemberUserWithMembership, anonymousAgent } from "./helpers";
+import { createMemberUser, createAdminUser, createFounderUser, createMemberUserWithMembership, anonymousAgent } from "./helpers";
 
 // ---------------------------------------------------------------------------
 // Internal messages — authentication, authorisation, and scoping
@@ -403,7 +403,7 @@ describe("internal-tickets — access control", () => {
 
   it("an admin can update a ticket", async () => {
     const member = await createMemberUser("ticket-patch-owner");
-    const admin = await createAdminUser("ticket-patch-admin");
+    const admin = await createFounderUser("ticket-patch-admin");
 
     const createRes = await member.agent
       .post("/api/internal-tickets")
@@ -432,7 +432,7 @@ describe("internal-tickets routes — session role re-sync (demotion guard)", ()
     "an admin demoted to member in the DB immediately loses access to PATCH /internal-tickets/:id",
     async () => {
       const member = await createMemberUser("ticket-demotion-member");
-      const admin = await createAdminUser("ticket-demotion-admin");
+      const admin = await createFounderUser("ticket-demotion-admin");
 
       // Member creates a ticket so there is a real ID for the admin to patch.
       const createRes = await member.agent
@@ -479,7 +479,7 @@ describe("internal-tickets routes — deleted-user session guard", () => {
     "returns 401 on PATCH /internal-tickets/:id when the admin's user row has been deleted",
     async () => {
       const member = await createMemberUser("ticket-del-admin-member");
-      const admin = await createAdminUser("ticket-del-admin");
+      const admin = await createFounderUser("ticket-del-admin");
 
       // Member creates a ticket so there is a real ID for the admin to patch.
       const createRes = await member.agent

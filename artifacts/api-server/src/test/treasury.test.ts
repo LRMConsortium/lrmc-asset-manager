@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { eq, sql } from "drizzle-orm";
 import { db, usersTable, authTokensTable } from "@workspace/db";
-import { createMemberUser, createAdminUser, anonymousAgent, app } from "./helpers";
+import { createMemberUser, createAdminUser, createFounderUser, anonymousAgent, app } from "./helpers";
 import { generateRawToken, hashToken, expiryFor } from "../lib/tokens";
 
 const TREASURY_ROUTES = [
@@ -49,7 +49,7 @@ describe("treasury routes — expired session (user row deleted)", () => {
   it(
     "returns 401 on every treasury route when the session owner's user row has been deleted",
     async () => {
-      const admin = await createAdminUser("treasury-deleted-user");
+      const admin = await createFounderUser("treasury-deleted-user");
 
       // Confirm the session is valid before deletion.
       const before = await admin.agent.get("/api/treasury/accounts");
@@ -93,35 +93,35 @@ describe("treasury routes — access control", () => {
   });
 
   it("allows an admin to read treasury accounts", async () => {
-    const admin = await createAdminUser("treasury-admin");
+    const admin = await createFounderUser("treasury-admin");
     const res = await admin.agent.get("/api/treasury/accounts");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
   it("allows an admin to read treasury transactions", async () => {
-    const admin = await createAdminUser("treasury-txn-admin");
+    const admin = await createFounderUser("treasury-txn-admin");
     const res = await admin.agent.get("/api/treasury/transactions");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
   it("allows an admin to read liquidity snapshots", async () => {
-    const admin = await createAdminUser("treasury-snap-admin");
+    const admin = await createFounderUser("treasury-snap-admin");
     const res = await admin.agent.get("/api/treasury/liquidity-snapshots");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
   it("allows an admin to read currency rates", async () => {
-    const admin = await createAdminUser("treasury-rates-admin");
+    const admin = await createFounderUser("treasury-rates-admin");
     const res = await admin.agent.get("/api/treasury/currency-rates");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
   it("allows an admin to read the treasury summary", async () => {
-    const admin = await createAdminUser("treasury-summary-admin");
+    const admin = await createFounderUser("treasury-summary-admin");
     const res = await admin.agent.get("/api/treasury/summary");
     // 200 when a currency rate row exists; 500 only when the DB has no rate
     // seeded — both are acceptable here since we're testing authz, not data.
@@ -160,7 +160,7 @@ describe("treasury routes — session role re-sync (privilege escalation guard)"
   it(
     "an admin demoted to member in the DB immediately loses access on their existing session",
     async () => {
-      const admin = await createAdminUser("escalation-demotion");
+      const admin = await createFounderUser("escalation-demotion");
 
       // Confirm access while still an admin.
       const before = await admin.agent.get("/api/treasury/accounts");
@@ -194,7 +194,7 @@ describe("treasury routes — session role re-sync (privilege escalation guard)"
       // Promote directly in the DB (as an admin panel action would).
       await db
         .update(usersTable)
-        .set({ role: "admin" })
+        .set({ role: "founder" })
         .where(eq(usersTable.id, member.id));
 
       // Existing session picks up the new role via re-sync — access must be
@@ -215,7 +215,7 @@ describe("treasury routes — session role re-sync (privilege escalation guard)"
       // Promote in DB before the second login.
       await db
         .update(usersTable)
-        .set({ role: "admin" })
+        .set({ role: "founder" })
         .where(eq(usersTable.id, member.id));
 
       // Log in again with a brand-new session (simulates a user who closes the
@@ -482,7 +482,7 @@ describe("session invalidation — logout fully destroys the session", () => {
   it(
     "a stolen admin session cookie returns 401 on treasury routes after logout",
     async () => {
-      const admin = await createAdminUser("logout-replay-treasury");
+      const admin = await createFounderUser("logout-replay-treasury");
 
       // Capture a fresh session cookie via a direct login.
       const directLoginRes = await request(app)
