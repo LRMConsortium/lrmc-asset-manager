@@ -16,11 +16,11 @@ import {
   ListCurrencyRatesResponse,
   GetTreasurySummaryResponse,
 } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/auth";
+import { requireFounder } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
-router.get("/treasury/accounts", requireAdmin, async (_req, res): Promise<void> => {
+router.get("/treasury/accounts", requireFounder, async (_req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(treasuryAccountsTable)
@@ -31,7 +31,7 @@ router.get("/treasury/accounts", requireAdmin, async (_req, res): Promise<void> 
 
 router.get(
   "/treasury/transactions",
-  requireAdmin,
+  requireFounder,
   async (_req, res): Promise<void> => {
     const rows = await db
       .select()
@@ -44,7 +44,7 @@ router.get(
 
 router.get(
   "/treasury/liquidity-snapshots",
-  requireAdmin,
+  requireFounder,
   async (_req, res): Promise<void> => {
     const rows = await db
       .select()
@@ -57,7 +57,7 @@ router.get(
 
 router.get(
   "/treasury/currency-rates",
-  requireAdmin,
+  requireFounder,
   async (_req, res): Promise<void> => {
     const rows = await db
       .select()
@@ -68,7 +68,7 @@ router.get(
   },
 );
 
-router.get("/treasury/summary", requireAdmin, async (_req, res): Promise<void> => {
+router.get("/treasury/summary", requireFounder, async (_req, res): Promise<void> => {
   const [usdAccount] = await db
     .select()
     .from(treasuryAccountsTable)

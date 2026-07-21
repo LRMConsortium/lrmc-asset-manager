@@ -1,0 +1,170 @@
+AGENT INSTRUCTION — COMPLETE RBAC HIERARCHY IMPLEMENTATION (ONE PATCH)
+Apply all changes below across the affected files in one unified batch.
+
+1. Update RBAC Roles (Backend)
+File: artifacts/api-server/src/backoffice/rbac/permissionSeeds.json  
+Add the missing roles:
+
+json
+"roles": [
+  "founder",
+  "admin",
+  "staff",
+  "member",
+  "guest"
+]
+Ensure the matrix reflects:
+
+founder → all permissions
+
+admin → admin + backoffice + member
+
+staff → backoffice + member
+
+member → member only
+
+guest → public only
+
+(Keep existing permissions; only update role assignments.)
+
+2. Add New RBAC Middlewares
+File: artifacts/api-server/src/middlewares/auth.ts  
+Add:
+
+ts
+export function requireFounder(req, res, next) {
+  if (req.session?.role === "founder") return next()
+  return res.status(403).json({ error: "Founder access required" })
+}
+
+export function requireStaff(req, res, next) {
+  if (req.session?.role === "staff" || req.session?.role === "admin" || req.session?.role === "founder") {
+    return next()
+  }
+  return res.status(403).json({ error: "Staff access required" })
+}
+Keep existing:
+
+requireAuth
+
+requireAdmin
+
+3. Apply Correct Route Protections Across the API Server
+HQ Routes → requireFounder
+Any route under:
+
+Code
+src/routes/hq.ts
+src/routes/internal.ts
+src/routes/treasury.ts
+src/routes/risk.ts
+src/routes/settlement.ts
+Replace:
+
+ts
+requireAdmin
+With:
+
+ts
+requireFounder
+Admin Area Routes → requireAdmin
+Any route under:
+
+Code
+src/routes/admin/
+src/routes/memberships.ts
+src/routes/property-listings.ts
+src/routes/dashboard.ts
+src/routes/settings.ts
+Ensure:
+
+ts
+requireAdmin
+is applied.
+
+Back Office Routes → requireStaff
+Any route under:
+
+Code
+src/routes/backoffice/
+src/documents/*
+src/routes/documentsProofOfStay.ts
+src/routes/assets.ts
+src/routes/prospecting.ts
+src/routes/youth.ts
+src/routes/land.ts
+src/routes/construction.ts
+src/routes/mobility.ts
+src/routes/marketplace.ts
+Replace:
+
+ts
+requireAdmin
+With:
+
+ts
+requireStaff
+(Staff includes admin + founder automatically.)
+
+Members’ Area Routes → requireAuth
+Any route under:
+
+Code
+apps/member/src/pages/*
+api/documents/member/summary
+api/member/*
+Ensure:
+
+ts
+requireAuth
+is applied.
+
+Public Routes → no auth
+Any route under:
+
+Code
+/public/*
+/public/verify/*
+Leave unchanged.
+
+4. Update Session Role Assignment Logic
+File: artifacts/api-server/src/routes/auth.ts
+
+Where roles are assigned on login or signup, ensure:
+
+Executives → founder
+
+Admins → admin
+
+Staff → staff
+
+Members → member
+
+Unauthenticated → guest
+
+Example:
+
+ts
+req.session.role = user.role ?? "member"
+Update to support all five roles.
+
+5. Update Frontend Route Guards
+Admin App
+Any admin page must check:
+
+ts
+if (role !== "admin" && role !== "founder") redirect("/unauthorized")
+Back Office App
+Any back office page must check:
+
+ts
+if (!["staff", "admin", "founder"].includes(role)) redirect("/unauthorized")
+HQ Executive Pages
+Any HQ page must check:
+
+ts
+if (role !== "founder") redirect("/unauthorized")
+Members’ Area
+Already correct after your last patch.
+
+END OF AGENT INSTRUCTION

@@ -7,11 +7,11 @@ import {
   UpdateRiskEventBody,
   UpdateRiskEventResponse,
 } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/auth";
+import { requireFounder } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
-router.get("/risk-events", requireAdmin, async (_req, res): Promise<void> => {
+router.get("/risk-events", requireFounder, async (_req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(riskEventsTable)
@@ -20,7 +20,7 @@ router.get("/risk-events", requireAdmin, async (_req, res): Promise<void> => {
   res.json(ListRiskEventsResponse.parse(rows));
 });
 
-router.patch("/risk-events/:id", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/risk-events/:id", requireFounder, async (req, res): Promise<void> => {
   const params = UpdateRiskEventParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

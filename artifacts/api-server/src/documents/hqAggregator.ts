@@ -6,7 +6,7 @@
 import { Router, Request, Response } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq, inArray } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 import { hostConfirmationTable } from "./hostConfirmation";
 import { rentalAgreementTable } from "./rentalAgreement";
 import { tenantIntakeTable } from "./tenantIntake";
@@ -118,5 +118,5 @@ export async function getAllPendingDocuments(req: Request, res: Response) {
 
 export function mountHqAggregatorRoutes(appRouter: Router, adminRouter: Router) {
   appRouter.get("/documents/member/summary", requireAuth, getMyHqSummary);
-  adminRouter.get("/documents/hq/pending", requireAdmin, getAllPendingDocuments);
+  adminRouter.get("/documents/hq/pending", requireStaff, getAllPendingDocuments);
 }

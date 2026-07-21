@@ -1,10 +1,10 @@
 {
   "roles": [
-    "admin",
     "founder",
-    "executive",
+    "admin",
     "staff",
-    "member"
+    "member",
+    "guest"
   ],
 
   "permissions": [
@@ -145,6 +145,8 @@
       "view_marketplace",
       "view_documents",
       "view_support"
-    ]
+    ],
+
+    "guest": []
   }
 }

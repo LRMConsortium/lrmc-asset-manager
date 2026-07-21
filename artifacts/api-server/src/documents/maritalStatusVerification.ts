@@ -7,7 +7,7 @@ import { Router, Request, Response } from "express";
 import { db, membershipsTable, usersTable } from "@workspace/db";
 import { pgTable, serial, integer, varchar, timestamp } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 
 /* -------------------------------------------------------
    1. SCHEMA
@@ -188,7 +188,7 @@ export function mountMaritalStatusVerificationRoutes(appRouter: Router, adminRou
   appRouter.get("/documents/marital-status-verification/:id", requireAuth, getMaritalStatusVerificationById);
 
   // ADMIN ROUTES
-  adminRouter.post("/documents/marital-status-verification/:id/review", requireAdmin, reviewMaritalStatusVerification);
+  adminRouter.post("/documents/marital-status-verification/:id/review", requireStaff, reviewMaritalStatusVerification);
 
   // PUBLIC ROUTES
   publicRouter.get("/verify/marital-status-verification/:id", verifyMaritalStatusVerification);

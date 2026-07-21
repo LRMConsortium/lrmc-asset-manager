@@ -23,7 +23,7 @@ async function isSessionStillValid(req: Parameters<RequestHandler>[0]) {
   // expire.  The session is already saved by express-session after the
   // response, so mutating req.session here is sufficient.
   if (user.role !== req.session.role) {
-    req.session.role = user.role as "admin" | "member";
+    req.session.role = user.role as "founder" | "admin" | "staff" | "member" | "guest";
   }
 
   return true;
@@ -52,8 +52,46 @@ export const requireAdmin: RequestHandler = async (req, res, next) => {
     res.status(401).json({ error: "Session expired, please sign in again" });
     return;
   }
-  if (req.session.role !== "admin") {
+  if (req.session.role !== "admin" && req.session.role !== "founder") {
     res.status(403).json({ error: "Admin access required" });
+    return;
+  }
+  next();
+};
+
+export const requireFounder: RequestHandler = async (req, res, next) => {
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  if (!(await isSessionStillValid(req))) {
+    req.session.destroy(() => {});
+    res.status(401).json({ error: "Session expired, please sign in again" });
+    return;
+  }
+  if (req.session.role !== "founder") {
+    res.status(403).json({ error: "Founder access required" });
+    return;
+  }
+  next();
+};
+
+export const requireStaff: RequestHandler = async (req, res, next) => {
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  if (!(await isSessionStillValid(req))) {
+    req.session.destroy(() => {});
+    res.status(401).json({ error: "Session expired, please sign in again" });
+    return;
+  }
+  if (
+    req.session.role !== "staff" &&
+    req.session.role !== "admin" &&
+    req.session.role !== "founder"
+  ) {
+    res.status(403).json({ error: "Staff access required" });
     return;
   }
   next();

@@ -7,7 +7,7 @@ import { Router, Request, Response } from "express";
 import { db, membershipsTable, usersTable } from "@workspace/db";
 import { pgTable, serial, integer, varchar, text, timestamp } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 
 /* -------------------------------------------------------
    1. SCHEMA
@@ -192,7 +192,7 @@ export function mountPropertyOwnerVerificationRoutes(appRouter: Router, adminRou
   appRouter.get("/documents/property-owner-verification/:id", requireAuth, getPropertyOwnerVerificationById);
 
   // ADMIN ROUTES
-  adminRouter.post("/documents/property-owner-verification/:id/review", requireAdmin, reviewPropertyOwnerVerification);
+  adminRouter.post("/documents/property-owner-verification/:id/review", requireStaff, reviewPropertyOwnerVerification);
 
   // PUBLIC ROUTES
   publicRouter.get("/verify/property-owner-verification/:id", verifyPropertyOwnerVerification);

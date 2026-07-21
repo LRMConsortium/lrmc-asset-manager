@@ -7,7 +7,7 @@ import { Router, Request, Response } from "express";
 import { db, membershipsTable, usersTable } from "@workspace/db";
 import { pgTable, serial, integer, varchar, text, timestamp } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 
 /* -------------------------------------------------------
    1. SCHEMA
@@ -176,7 +176,7 @@ export function mountHostConfirmationRoutes(appRouter: Router, adminRouter: Rout
   appRouter.get("/documents/host-confirmation/:id", requireAuth, getHostConfirmationById);
 
   // ADMIN ROUTES
-  adminRouter.post("/documents/host-confirmation/:id/review", requireAdmin, reviewHostConfirmation);
+  adminRouter.post("/documents/host-confirmation/:id/review", requireStaff, reviewHostConfirmation);
 
   // PUBLIC ROUTES
   publicRouter.get("/verify/host-confirmation/:id", verifyHostConfirmation);

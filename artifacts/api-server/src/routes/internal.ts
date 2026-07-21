@@ -15,7 +15,7 @@ import {
   UpdateInternalTicketBody,
   UpdateInternalTicketResponse,
 } from "@workspace/api-zod";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireFounder } from "../middlewares/auth";
 import { requireApprovedMembership } from "../middlewares/requireApprovedMembership";
 
 const router: IRouter = Router();
@@ -189,7 +189,7 @@ router.post("/internal-tickets", requireAuth, requireApprovedMembership, async (
 
 router.patch(
   "/internal-tickets/:id",
-  requireAdmin,
+  requireFounder,
   async (req, res): Promise<void> => {
     const params = UpdateInternalTicketParams.safeParse(req.params);
     if (!params.success) {

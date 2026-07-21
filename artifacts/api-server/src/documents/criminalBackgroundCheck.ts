@@ -7,7 +7,7 @@ import { Router, Request, Response } from "express";
 import { db, membershipsTable, usersTable } from "@workspace/db";
 import { pgTable, serial, integer, varchar, text, timestamp } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 
 /* -------------------------------------------------------
    1. SCHEMA
@@ -190,7 +190,7 @@ export function mountCriminalBackgroundCheckRoutes(appRouter: Router, adminRoute
   appRouter.get("/documents/criminal-background-check/:id", requireAuth, getCriminalBackgroundCheckById);
 
   // ADMIN ROUTES
-  adminRouter.post("/documents/criminal-background-check/:id/review", requireAdmin, reviewCriminalBackgroundCheck);
+  adminRouter.post("/documents/criminal-background-check/:id/review", requireStaff, reviewCriminalBackgroundCheck);
 
   // PUBLIC ROUTES
   publicRouter.get("/verify/criminal-background-check/:id", verifyCriminalBackgroundCheck);

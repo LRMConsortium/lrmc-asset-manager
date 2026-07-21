@@ -7,7 +7,7 @@ import { Router, Request, Response } from "express";
 import { db, membershipsTable, usersTable } from "@workspace/db";
 import { pgTable, serial, integer, varchar, timestamp } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 
 /* -------------------------------------------------------
    1. SCHEMA
@@ -192,7 +192,7 @@ export function mountIdentityConfirmationRoutes(appRouter: Router, adminRouter: 
   appRouter.get("/documents/identity-confirmation/:id", requireAuth, getIdentityConfirmationById);
 
   // ADMIN ROUTES
-  adminRouter.post("/documents/identity-confirmation/:id/review", requireAdmin, reviewIdentityConfirmation);
+  adminRouter.post("/documents/identity-confirmation/:id/review", requireStaff, reviewIdentityConfirmation);
 
   // PUBLIC ROUTES
   publicRouter.get("/verify/identity-confirmation/:id", verifyIdentityConfirmation);

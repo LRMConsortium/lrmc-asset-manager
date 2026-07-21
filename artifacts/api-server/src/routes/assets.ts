@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import { db, assetsTable } from "@workspace/db";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 import {
   ListAssetsQueryParams,
   ListAssetsResponse,
@@ -124,7 +124,7 @@ router.delete("/assets/:id", requireAuth, async (req, res): Promise<void> => {
 });
 
 // POST /assets/:id/approve — admin only
-router.post("/assets/:id/approve", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.post("/assets/:id/approve", requireAuth, requireStaff, async (req, res): Promise<void> => {
   const params = ApproveAssetParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
 
@@ -141,7 +141,7 @@ router.post("/assets/:id/approve", requireAuth, requireAdmin, async (req, res): 
 });
 
 // POST /assets/:id/reject — admin only
-router.post("/assets/:id/reject", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.post("/assets/:id/reject", requireAuth, requireStaff, async (req, res): Promise<void> => {
   const params = RejectAssetParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
 
@@ -166,7 +166,7 @@ router.post("/assets/:id/reject", requireAuth, requireAdmin, async (req, res): P
 });
 
 // POST /assets/:id/assign — admin only, records module assignment in metadata
-router.post("/assets/:id/assign", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.post("/assets/:id/assign", requireAuth, requireStaff, async (req, res): Promise<void> => {
   const params = AssignAssetParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
 
@@ -192,7 +192,7 @@ router.post("/assets/:id/assign", requireAuth, requireAdmin, async (req, res): P
 });
 
 // POST /assets/:id/link-revenue — admin only, records revenue link in metadata
-router.post("/assets/:id/link-revenue", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.post("/assets/:id/link-revenue", requireAuth, requireStaff, async (req, res): Promise<void> => {
   const params = LinkAssetRevenueParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
 

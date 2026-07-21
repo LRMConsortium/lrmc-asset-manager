@@ -9,11 +9,11 @@ import {
   UpdateProspectLeadBody,
   UpdateProspectLeadResponse,
 } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/auth";
+import { requireStaff } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
-router.get("/prospect-leads", requireAdmin, async (_req, res): Promise<void> => {
+router.get("/prospect-leads", requireStaff, async (_req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(prospectLeadsTable)
@@ -22,7 +22,7 @@ router.get("/prospect-leads", requireAdmin, async (_req, res): Promise<void> => 
   res.json(ListProspectLeadsResponse.parse(rows));
 });
 
-router.post("/prospect-leads", requireAdmin, async (req, res): Promise<void> => {
+router.post("/prospect-leads", requireStaff, async (req, res): Promise<void> => {
   const parsed = CreateProspectLeadBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -37,7 +37,7 @@ router.post("/prospect-leads", requireAdmin, async (req, res): Promise<void> => 
   res.status(201).json(CreateProspectLeadResponse.parse(lead));
 });
 
-router.patch("/prospect-leads/:id", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/prospect-leads/:id", requireStaff, async (req, res): Promise<void> => {
   const params = UpdateProspectLeadParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

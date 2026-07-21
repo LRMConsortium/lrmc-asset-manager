@@ -7,13 +7,13 @@ import {
   UpdateSettlementObligationBody,
   UpdateSettlementObligationResponse,
 } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/auth";
+import { requireFounder } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
 router.get(
   "/settlement-obligations",
-  requireAdmin,
+  requireFounder,
   async (_req, res): Promise<void> => {
     const rows = await db
       .select()
@@ -26,7 +26,7 @@ router.get(
 
 router.patch(
   "/settlement-obligations/:id",
-  requireAdmin,
+  requireFounder,
   async (req, res): Promise<void> => {
     const params = UpdateSettlementObligationParams.safeParse(req.params);
     if (!params.success) {

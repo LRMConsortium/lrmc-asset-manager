@@ -96,7 +96,7 @@ export default function AppRouter() {
         <Route
           path="/documents/review"
           element={
-            <ProtectedRoute allow={["admin", "founder"]}>
+            <ProtectedRoute allow={["staff", "admin", "founder"]}>
               <DocumentReviewCenter />
             </ProtectedRoute>
           }

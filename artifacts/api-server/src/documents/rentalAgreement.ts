@@ -7,7 +7,7 @@ import { Router, Request, Response } from "express";
 import { db, membershipsTable, usersTable } from "@workspace/db";
 import { pgTable, serial, integer, varchar, text, timestamp } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireStaff } from "../middlewares/auth";
 
 /* -------------------------------------------------------
    1. SCHEMA
@@ -195,7 +195,7 @@ export function mountRentalAgreementRoutes(appRouter: Router, adminRouter: Route
   appRouter.get("/documents/rental-agreement/:id", requireAuth, getRentalAgreementById);
 
   // ADMIN ROUTES
-  adminRouter.post("/documents/rental-agreement/:id/review", requireAdmin, reviewRentalAgreement);
+  adminRouter.post("/documents/rental-agreement/:id/review", requireStaff, reviewRentalAgreement);
 
   // PUBLIC ROUTES
   publicRouter.get("/verify/rental-agreement/:id", verifyRentalAgreement);
