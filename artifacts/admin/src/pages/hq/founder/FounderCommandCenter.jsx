@@ -177,15 +177,30 @@ export default function FounderCommandCenter() {
   const [risk,        setRisk]        = useState(null);
   const [settlements, setSettlements] = useState(null);
   const [ledger,      setLedger]      = useState(null);
-  const [policies,    setPolicies]    = useState(null);
-  const [rdRoadmap,   setRdRoadmap]   = useState(null);
-  const [regions,     setRegions]     = useState(null);
+  const [policies,      setPolicies]      = useState(null);
+  const [rdRoadmap,     setRdRoadmap]     = useState(null);
+  const [regions,       setRegions]       = useState(null);
+  const [youthPrograms, setYouthPrograms] = useState(null);
+  const [propRules,     setPropRules]     = useState(null);
+  const [mktPolicies,   setMktPolicies]   = useState(null);
   const [loading,     setLoading]     = useState(true);
   const [processing,  setProcessing]  = useState(null);
   const [feedback,    setFeedback]    = useState(null);
 
   const [alloc, setAlloc] = useState({ sourceType: "usd_reserve", destType: "gmd_operational", amountCents: "", description: "" });
   const [adj,   setAdj]   = useState({ accountType: "usd_reserve", amountCents: "", description: "", direction: "credit" });
+
+  // Youth forms
+  const [youthForm,        setYouthForm]        = useState({ title: "", description: "", region: "Global", complianceLevel: "standard", status: "draft" });
+  const [youthStatusForm,  setYouthStatusForm]  = useState({ programId: "", status: "active" });
+  const [youthRegionForm,  setYouthRegionForm]  = useState({ programId: "", region: "" });
+  const [youthCompForm,    setYouthCompForm]    = useState({ programId: "", complianceLevel: "standard" });
+  // Property Registry forms
+  const [propForm,         setPropForm]         = useState({ ruleName: "", ruleScope: "all", enforcementLevel: "standard", region: "Global" });
+  const [propUpdateForm,   setPropUpdateForm]   = useState({ ruleId: "", enforcementLevel: "", region: "" });
+  // Marketplace forms
+  const [mktForm,          setMktForm]          = useState({ policyName: "", description: "", feeStructure: "", region: "Global" });
+  const [mktUpdateForm,    setMktUpdateForm]    = useState({ policyId: "", feeStructure: "", region: "" });
 
   // Policy form
   const [policyForm, setPolicyForm] = useState({ name: "", scope: "members", content: "" });
@@ -198,7 +213,7 @@ export default function FounderCommandCenter() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, r, s, l, pol, rd, reg] = await Promise.all([
+      const [t, r, s, l, pol, rd, reg, youth, prop, mkt] = await Promise.all([
         apiClient("treasury/overview"),
         apiClient("treasury/risk/events"),
         apiClient("treasury/settlements"),
@@ -206,6 +221,9 @@ export default function FounderCommandCenter() {
         apiClient("founder/policy"),
         apiClient("founder/rd/roadmap"),
         apiClient("founder/regions"),
+        apiClient("founder/youth/programs"),
+        apiClient("founder/property/rules"),
+        apiClient("founder/marketplace/policies"),
       ]);
       setTreasury(t);
       setRisk(r);
@@ -214,6 +232,9 @@ export default function FounderCommandCenter() {
       setPolicies(pol?.policies ?? []);
       setRdRoadmap(rd);
       setRegions(reg?.regions ?? []);
+      setYouthPrograms(youth?.programs ?? []);
+      setPropRules(prop?.rules ?? []);
+      setMktPolicies(mkt?.policies ?? []);
     } catch { /* sections render their own empty state */ }
     finally { setLoading(false); }
   }, []);
@@ -306,6 +327,66 @@ export default function FounderCommandCenter() {
   };
   const handleActivateRegion = (id) =>
     post("founder/regions/activate", { regionId: id }, `region-activate-${id}`);
+
+  /* ── Youth handlers ─────────────────────────────────────────────── */
+  const handleCreateYouth = async (e) => {
+    e.preventDefault();
+    await post("founder/youth/programs/create", youthForm, "youth-create");
+    setYouthForm({ title: "", description: "", region: "Global", complianceLevel: "standard", status: "draft" });
+  };
+  const handleYouthStatus = async (e) => {
+    e.preventDefault();
+    await post("founder/youth/programs/status", { programId: parseInt(youthStatusForm.programId), status: youthStatusForm.status }, "youth-status");
+  };
+  const handleYouthRegion = async (e) => {
+    e.preventDefault();
+    await post("founder/youth/programs/region", { programId: parseInt(youthRegionForm.programId), region: youthRegionForm.region }, "youth-region");
+    setYouthRegionForm({ programId: "", region: "" });
+  };
+  const handleYouthCompliance = async (e) => {
+    e.preventDefault();
+    await post("founder/youth/programs/compliance", { programId: parseInt(youthCompForm.programId), complianceLevel: youthCompForm.complianceLevel }, "youth-compliance");
+  };
+
+  /* ── Property Registry handlers ─────────────────────────────────── */
+  const handleCreatePropRule = async (e) => {
+    e.preventDefault();
+    await post("founder/property/rules/create", propForm, "prop-create");
+    setPropForm({ ruleName: "", ruleScope: "all", enforcementLevel: "standard", region: "Global" });
+  };
+  const handleUpdatePropRule = async (e) => {
+    e.preventDefault();
+    const payload = { ruleId: parseInt(propUpdateForm.ruleId) };
+    if (propUpdateForm.enforcementLevel) payload.enforcementLevel = propUpdateForm.enforcementLevel;
+    if (propUpdateForm.region)           payload.region           = propUpdateForm.region;
+    await post("founder/property/rules/update", payload, "prop-update");
+    setPropUpdateForm({ ruleId: "", enforcementLevel: "", region: "" });
+  };
+  const handleActivatePropRule   = (id) => post("founder/property/rules/activate",   { ruleId: id }, `prop-activate-${id}`);
+  const handleDeactivatePropRule = (id) => {
+    if (!window.confirm("Deactivate this registry rule?")) return;
+    post("founder/property/rules/deactivate", { ruleId: id }, `prop-deactivate-${id}`);
+  };
+
+  /* ── Marketplace handlers ────────────────────────────────────────── */
+  const handleCreateMktPolicy = async (e) => {
+    e.preventDefault();
+    await post("founder/marketplace/policies/create", { ...mktForm, feeStructure: mktForm.feeStructure || "Standard: 2.5% platform fee" }, "mkt-create");
+    setMktForm({ policyName: "", description: "", feeStructure: "", region: "Global" });
+  };
+  const handleUpdateMktPolicy = async (e) => {
+    e.preventDefault();
+    const payload = { policyId: parseInt(mktUpdateForm.policyId) };
+    if (mktUpdateForm.feeStructure) payload.feeStructure = mktUpdateForm.feeStructure;
+    if (mktUpdateForm.region)       payload.region       = mktUpdateForm.region;
+    await post("founder/marketplace/policies/update", payload, "mkt-update");
+    setMktUpdateForm({ policyId: "", feeStructure: "", region: "" });
+  };
+  const handleActivateMktPolicy   = (id) => post("founder/marketplace/policies/activate",   { policyId: id }, `mkt-activate-${id}`);
+  const handleDeactivateMktPolicy = (id) => {
+    if (!window.confirm("Deactivate this marketplace policy?")) return;
+    post("founder/marketplace/policies/deactivate", { policyId: id }, `mkt-deactivate-${id}`);
+  };
 
   const reservePct    = treasury ? ((treasury.reserveRatio ?? 0) * 100).toFixed(1) : null;
   const openRisk      = risk?.aggregate?.open ?? 0;
@@ -900,6 +981,324 @@ export default function FounderCommandCenter() {
             </div>
           )}
         </div>
+
+        {/* ══════════════════════════════════════════════════════════════
+            VIII. YOUTH EMPLOYMENT ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+
+        <SovLabel>VIII — Youth Employment Engine</SovLabel>
+        <SovTitle>Youth Programs</SovTitle>
+        <SovSub>Govern youth employment programs across LRMC regions. Set status, region, and compliance level per program.</SovSub>
+
+        {/* Program table */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : youthPrograms?.length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 32 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 90px 90px 90px 120px", gap: "0 12px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Program", "Region", "Status", "Compliance", "Actions"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {youthPrograms.map(p => {
+              const sc = p.status === "active" ? "#5A9E6B" : p.status === "retired" ? "#7A2222" : p.status === "paused" ? C.amber : C.muted;
+              return (
+                <div key={p.id} style={{ display: "grid", gridTemplateColumns: "1fr 90px 90px 90px 120px", gap: "0 12px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <div>
+                    <span style={{ fontSize: 12, color: C.white + "CC" }}>{p.title}</span>
+                    <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, marginTop: 2 }}>{p.description.slice(0, 60)}{p.description.length > 60 ? "…" : ""}</p>
+                  </div>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "88" }}>{p.region}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: sc }}>{p.status}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{p.complianceLevel}</span>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {p.status !== "active" && (
+                      <button onClick={() => post("founder/youth/programs/status", { programId: p.id, status: "active" }, `youth-status-${p.id}`)} disabled={!!processing}
+                        style={{ background: "none", border: `1px solid ${C.gold}44`, color: C.gold, fontFamily: "monospace", fontSize: 8, padding: "3px 7px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Activate
+                      </button>
+                    )}
+                    {p.status === "active" && (
+                      <button onClick={() => post("founder/youth/programs/status", { programId: p.id, status: "paused" }, `youth-status-${p.id}`)} disabled={!!processing}
+                        style={{ background: "none", border: `1px solid ${C.amber}55`, color: C.amber, fontFamily: "monospace", fontSize: 8, padding: "3px 7px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Pause
+                      </button>
+                    )}
+                    {p.status !== "retired" && (
+                      <button onClick={() => post("founder/youth/programs/status", { programId: p.id, status: "retired" }, `youth-status-${p.id}`)} disabled={!!processing}
+                        style={{ background: "none", border: "1px solid #7A2222", color: "#C54444", fontFamily: "monospace", fontSize: 8, padding: "3px 7px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Retire
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 32 }}>No youth programs registered.</p>
+        )}
+
+        {/* Create program + region + compliance forms */}
+        <form onSubmit={handleCreateYouth} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 120px 120px auto", gap: 12, alignItems: "end", marginBottom: 16 }}>
+          <div>
+            <SovLabel>Program Title</SovLabel>
+            <SovInput placeholder="Artisan Skills Accelerator…" value={youthForm.title} onChange={e => setYouthForm({...youthForm, title: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Description</SovLabel>
+            <SovInput placeholder="Trains youth in trade skills…" value={youthForm.description} onChange={e => setYouthForm({...youthForm, description: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Region</SovLabel>
+            <SovInput placeholder="Gambia" value={youthForm.region} onChange={e => setYouthForm({...youthForm, region: e.target.value})} />
+          </div>
+          <div>
+            <SovLabel>Compliance</SovLabel>
+            <SovSelect value={youthForm.complianceLevel} onChange={e => setYouthForm({...youthForm, complianceLevel: e.target.value})}>
+              <option value="minimal">Minimal</option>
+              <option value="standard">Standard</option>
+              <option value="enhanced">Enhanced</option>
+              <option value="strict">Strict</option>
+            </SovSelect>
+          </div>
+          <SovButton type="submit" disabled={!!processing}>{processing === "youth-create" ? "Creating…" : "Create Program"}</SovButton>
+        </form>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 48px" }}>
+          <form onSubmit={handleYouthRegion} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 12, alignItems: "end" }}>
+            <div>
+              <SovLabel>Program</SovLabel>
+              <SovSelect value={youthRegionForm.programId} onChange={e => setYouthRegionForm({...youthRegionForm, programId: e.target.value})}>
+                <option value="">— Select —</option>
+                {(youthPrograms ?? []).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Assign Region</SovLabel>
+              <SovInput placeholder="Sierra Leone" value={youthRegionForm.region} onChange={e => setYouthRegionForm({...youthRegionForm, region: e.target.value})} required />
+            </div>
+            <SovButton type="submit" disabled={!!processing || !youthRegionForm.programId}>Assign Region</SovButton>
+          </form>
+          <form onSubmit={handleYouthCompliance} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 12, alignItems: "end" }}>
+            <div>
+              <SovLabel>Program</SovLabel>
+              <SovSelect value={youthCompForm.programId} onChange={e => setYouthCompForm({...youthCompForm, programId: e.target.value})}>
+                <option value="">— Select —</option>
+                {(youthPrograms ?? []).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Compliance Level</SovLabel>
+              <SovSelect value={youthCompForm.complianceLevel} onChange={e => setYouthCompForm({...youthCompForm, complianceLevel: e.target.value})}>
+                <option value="minimal">Minimal</option>
+                <option value="standard">Standard</option>
+                <option value="enhanced">Enhanced</option>
+                <option value="strict">Strict</option>
+              </SovSelect>
+            </div>
+            <SovButton type="submit" disabled={!!processing || !youthCompForm.programId}>Set Compliance</SovButton>
+          </form>
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════════
+            IX. PROPERTY REGISTRY ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+
+        <SovLabel>IX — Property Registry Engine</SovLabel>
+        <SovTitle>Registry Rules</SovTitle>
+        <SovSub>Define and enforce property registry rules across jurisdictions. Rules cascade from Founder → Admin → Property operators.</SovSub>
+
+        {/* Rules table */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : propRules?.length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 32 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 90px 100px 90px 120px", gap: "0 12px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Rule Name", "Scope", "Enforcement", "Region", "Actions"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {propRules.map(r => {
+              const sc = r.status === "active" ? "#5A9E6B" : r.status === "deactivated" ? "#7A2222" : C.muted;
+              const ec = r.enforcementLevel === "absolute" ? C.amber : r.enforcementLevel === "mandatory" ? C.gold : C.muted;
+              return (
+                <div key={r.id} style={{ display: "grid", gridTemplateColumns: "1fr 90px 100px 90px 120px", gap: "0 12px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <span style={{ fontSize: 12, color: C.white + "CC" }}>{r.ruleName}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "88" }}>{r.ruleScope}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: ec }}>{r.enforcementLevel}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{r.region}</span>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {r.status !== "active" && (
+                      <button onClick={() => handleActivatePropRule(r.id)} disabled={!!processing}
+                        style={{ background: "none", border: `1px solid ${C.gold}44`, color: C.gold, fontFamily: "monospace", fontSize: 8, padding: "3px 7px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Activate
+                      </button>
+                    )}
+                    {r.status === "active" && (
+                      <button onClick={() => handleDeactivatePropRule(r.id)} disabled={!!processing}
+                        style={{ background: "none", border: "1px solid #7A2222", color: "#C54444", fontFamily: "monospace", fontSize: 8, padding: "3px 7px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Deactivate
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 32 }}>No registry rules defined.</p>
+        )}
+
+        {/* Create rule */}
+        <form onSubmit={handleCreatePropRule} style={{ display: "grid", gridTemplateColumns: "1fr 110px 120px 120px auto", gap: 12, alignItems: "end", marginBottom: 16 }}>
+          <div>
+            <SovLabel>Rule Name</SovLabel>
+            <SovInput placeholder="Mandatory title search before listing…" value={propForm.ruleName} onChange={e => setPropForm({...propForm, ruleName: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Scope</SovLabel>
+            <SovSelect value={propForm.ruleScope} onChange={e => setPropForm({...propForm, ruleScope: e.target.value})}>
+              <option value="all">All</option>
+              <option value="residential">Residential</option>
+              <option value="commercial">Commercial</option>
+              <option value="land">Land</option>
+              <option value="construction">Construction</option>
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Enforcement</SovLabel>
+            <SovSelect value={propForm.enforcementLevel} onChange={e => setPropForm({...propForm, enforcementLevel: e.target.value})}>
+              <option value="advisory">Advisory</option>
+              <option value="standard">Standard</option>
+              <option value="mandatory">Mandatory</option>
+              <option value="absolute">Absolute</option>
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Region</SovLabel>
+            <SovInput placeholder="Global" value={propForm.region} onChange={e => setPropForm({...propForm, region: e.target.value})} />
+          </div>
+          <SovButton type="submit" disabled={!!processing}>{processing === "prop-create" ? "Creating…" : "Create Rule"}</SovButton>
+        </form>
+
+        {/* Update rule */}
+        <form onSubmit={handleUpdatePropRule} style={{ display: "grid", gridTemplateColumns: "160px 140px 120px auto", gap: 12, alignItems: "end" }}>
+          <div>
+            <SovLabel>Rule to Update</SovLabel>
+            <SovSelect value={propUpdateForm.ruleId} onChange={e => setPropUpdateForm({...propUpdateForm, ruleId: e.target.value})}>
+              <option value="">— Select —</option>
+              {(propRules ?? []).map(r => <option key={r.id} value={r.id}>{r.ruleName.slice(0, 30)}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Enforcement Override</SovLabel>
+            <SovSelect value={propUpdateForm.enforcementLevel} onChange={e => setPropUpdateForm({...propUpdateForm, enforcementLevel: e.target.value})}>
+              <option value="">— Unchanged —</option>
+              <option value="advisory">Advisory</option>
+              <option value="standard">Standard</option>
+              <option value="mandatory">Mandatory</option>
+              <option value="absolute">Absolute</option>
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Region Override</SovLabel>
+            <SovInput placeholder="Leave blank to keep" value={propUpdateForm.region} onChange={e => setPropUpdateForm({...propUpdateForm, region: e.target.value})} />
+          </div>
+          <SovButton type="submit" disabled={!!processing || !propUpdateForm.ruleId}>{processing === "prop-update" ? "Updating…" : "Update Rule"}</SovButton>
+        </form>
+
+        {/* ══════════════════════════════════════════════════════════════
+            X. MARKETPLACE ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+
+        <SovLabel>X — Marketplace Engine</SovLabel>
+        <SovTitle>Marketplace Policies</SovTitle>
+        <SovSub>Control marketplace policies, fee structures, and regional feature activation. Policies govern all LRMC marketplace transactions.</SovSub>
+
+        {/* Policy table */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : mktPolicies?.length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 32 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 80px 80px 120px", gap: "0 12px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Policy Name", "Fee Structure", "Region", "Status", "Actions"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {mktPolicies.map(p => {
+              const sc = p.status === "active" ? "#5A9E6B" : p.status === "deactivated" ? "#7A2222" : C.muted;
+              return (
+                <div key={p.id} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 80px 80px 120px", gap: "0 12px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <span style={{ fontSize: 12, color: C.white + "CC" }}>{p.policyName}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{p.feeStructure}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "88" }}>{p.region}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: sc }}>{p.status}</span>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {p.status !== "active" && (
+                      <button onClick={() => handleActivateMktPolicy(p.id)} disabled={!!processing}
+                        style={{ background: "none", border: `1px solid ${C.gold}44`, color: C.gold, fontFamily: "monospace", fontSize: 8, padding: "3px 7px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Activate
+                      </button>
+                    )}
+                    {p.status === "active" && (
+                      <button onClick={() => handleDeactivateMktPolicy(p.id)} disabled={!!processing}
+                        style={{ background: "none", border: "1px solid #7A2222", color: "#C54444", fontFamily: "monospace", fontSize: 8, padding: "3px 7px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Deactivate
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 32 }}>No marketplace policies defined.</p>
+        )}
+
+        {/* Create marketplace policy */}
+        <form onSubmit={handleCreateMktPolicy} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 100px auto", gap: 12, alignItems: "end", marginBottom: 16 }}>
+          <div>
+            <SovLabel>Policy Name</SovLabel>
+            <SovInput placeholder="Standard Listings Policy…" value={mktForm.policyName} onChange={e => setMktForm({...mktForm, policyName: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Description</SovLabel>
+            <SovInput placeholder="Governs all property listings…" value={mktForm.description} onChange={e => setMktForm({...mktForm, description: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Fee Structure</SovLabel>
+            <SovInput placeholder="2.5% platform fee + 1% escrow" value={mktForm.feeStructure} onChange={e => setMktForm({...mktForm, feeStructure: e.target.value})} />
+          </div>
+          <div>
+            <SovLabel>Region</SovLabel>
+            <SovInput placeholder="Global" value={mktForm.region} onChange={e => setMktForm({...mktForm, region: e.target.value})} />
+          </div>
+          <SovButton type="submit" disabled={!!processing}>{processing === "mkt-create" ? "Creating…" : "Create Policy"}</SovButton>
+        </form>
+
+        {/* Update marketplace policy */}
+        <form onSubmit={handleUpdateMktPolicy} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 100px auto", gap: 12, alignItems: "end" }}>
+          <div>
+            <SovLabel>Policy to Update</SovLabel>
+            <SovSelect value={mktUpdateForm.policyId} onChange={e => setMktUpdateForm({...mktUpdateForm, policyId: e.target.value})}>
+              <option value="">— Select —</option>
+              {(mktPolicies ?? []).map(p => <option key={p.id} value={p.id}>{p.policyName.slice(0, 35)}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Fee Structure Override</SovLabel>
+            <SovInput placeholder="Leave blank to keep" value={mktUpdateForm.feeStructure} onChange={e => setMktUpdateForm({...mktUpdateForm, feeStructure: e.target.value})} />
+          </div>
+          <div>
+            <SovLabel>Region Override</SovLabel>
+            <SovInput placeholder="Leave blank to keep" value={mktUpdateForm.region} onChange={e => setMktUpdateForm({...mktUpdateForm, region: e.target.value})} />
+          </div>
+          <SovButton type="submit" disabled={!!processing || !mktUpdateForm.policyId}>{processing === "mkt-update" ? "Updating…" : "Update Policy"}</SovButton>
+        </form>
 
         {/* ── Institutional footer ───────────────────────────────────────── */}
         <div style={{ marginTop: 64, borderTop: `1px solid ${C.divider}`, paddingTop: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>

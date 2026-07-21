@@ -5,9 +5,12 @@
  * Every action is audit-logged with: userId, role, ip, timestamp, action, target, before/after, severity.
  *
  * Engines:
- *   /founder/policy/*    — Policy Engine
- *   /founder/rd/*        — R&D Engine
- *   /founder/regions/*   — Region Expansion Engine
+ *   /founder/policy/*       — Policy Engine
+ *   /founder/rd/*           — R&D Engine
+ *   /founder/regions/*      — Region Expansion Engine
+ *   /founder/youth/*        — Youth Employment Engine
+ *   /founder/property/*     — Property Registry Engine
+ *   /founder/marketplace/*  — Marketplace Engine
  */
 import { Router, type Request } from "express";
 import { z } from "zod";
@@ -39,6 +42,37 @@ import {
   ConfigRegionSchema,
   RegionIdSchema,
 } from "./regionEngine";
+import {
+  listYouthPrograms,
+  createYouthProgram,
+  updateYouthStatus,
+  assignYouthRegion,
+  setYouthCompliance,
+  CreateYouthProgramSchema,
+  UpdateYouthStatusSchema,
+  AssignYouthRegionSchema,
+  SetYouthComplianceSchema,
+} from "./youthEngine";
+import {
+  listRegistryRules,
+  createRegistryRule,
+  updateRegistryRule,
+  activateRegistryRule,
+  deactivateRegistryRule,
+  CreateRegistryRuleSchema,
+  UpdateRegistryRuleSchema,
+  RuleIdSchema,
+} from "./propertyEngine";
+import {
+  listMarketplacePolicies,
+  createMarketplacePolicy,
+  updateMarketplacePolicy,
+  activateMarketplacePolicy,
+  deactivateMarketplacePolicy,
+  CreateMarketplacePolicySchema,
+  UpdateMarketplacePolicySchema,
+  PolicyIdSchema as MktPolicyIdSchema,
+} from "./marketplaceEngine";
 
 /* ── Audit helper ─────────────────────────────────────────────────────────── */
 
@@ -303,5 +337,163 @@ export function mountFounderEngineRoutes(router: Router): void {
     } catch (e: any) {
       res.status(500).json({ error: e.message });
     }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     YOUTH EMPLOYMENT ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/youth/programs", requireFounder, async (req, res) => {
+    try {
+      const programs = await listYouthPrograms();
+      audit(req, "youth.programs.list");
+      res.json({ programs });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/youth/programs/create", requireFounder, async (req, res) => {
+    const parsed = CreateYouthProgramSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const program = await createYouthProgram(parsed.data, req.session.userId!);
+      audit(req, "youth.program.create", { programId: program.id, title: program.title, region: program.region, severity: "medium" });
+      res.status(201).json({ program });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/youth/programs/status", requireFounder, async (req, res) => {
+    const parsed = UpdateYouthStatusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const program = await updateYouthStatus(parsed.data.programId, parsed.data.status);
+      audit(req, "youth.program.status", { programId: program.id, status: program.status, severity: "medium" });
+      res.json({ program, message: `Program status set to ${program.status}.` });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/youth/programs/region", requireFounder, async (req, res) => {
+    const parsed = AssignYouthRegionSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const program = await assignYouthRegion(parsed.data.programId, parsed.data.region);
+      audit(req, "youth.program.region", { programId: program.id, region: program.region, severity: "medium" });
+      res.json({ program, message: `Program assigned to region: ${program.region}.` });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/youth/programs/compliance", requireFounder, async (req, res) => {
+    const parsed = SetYouthComplianceSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const program = await setYouthCompliance(parsed.data.programId, parsed.data.complianceLevel);
+      audit(req, "youth.program.compliance", { programId: program.id, complianceLevel: program.complianceLevel, severity: "medium" });
+      res.json({ program, message: `Compliance level set to ${program.complianceLevel}.` });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     PROPERTY REGISTRY ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/property/rules", requireFounder, async (req, res) => {
+    try {
+      const rules = await listRegistryRules();
+      audit(req, "property.rules.list");
+      res.json({ rules });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/property/rules/create", requireFounder, async (req, res) => {
+    const parsed = CreateRegistryRuleSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const rule = await createRegistryRule(parsed.data, req.session.userId!);
+      audit(req, "property.rule.create", { ruleId: rule.id, ruleName: rule.ruleName, ruleScope: rule.ruleScope, severity: "medium" });
+      res.status(201).json({ rule });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/property/rules/update", requireFounder, async (req, res) => {
+    const parsed = UpdateRegistryRuleSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    const { ruleId, ...updates } = parsed.data;
+    try {
+      const rule = await updateRegistryRule(ruleId, updates);
+      audit(req, "property.rule.update", { ruleId: rule.id, severity: "medium" });
+      res.json({ rule });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/property/rules/activate", requireFounder, async (req, res) => {
+    const parsed = RuleIdSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const rule = await activateRegistryRule(parsed.data.ruleId);
+      audit(req, "property.rule.activate", { ruleId: rule.id, ruleName: rule.ruleName, severity: "high" });
+      res.json({ rule, message: "Registry rule activated." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/property/rules/deactivate", requireFounder, async (req, res) => {
+    const parsed = RuleIdSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const rule = await deactivateRegistryRule(parsed.data.ruleId);
+      audit(req, "property.rule.deactivate", { ruleId: rule.id, ruleName: rule.ruleName, severity: "high" });
+      res.json({ rule, message: "Registry rule deactivated." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     MARKETPLACE ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/marketplace/policies", requireFounder, async (req, res) => {
+    try {
+      const policies = await listMarketplacePolicies();
+      audit(req, "marketplace.policies.list");
+      res.json({ policies });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/marketplace/policies/create", requireFounder, async (req, res) => {
+    const parsed = CreateMarketplacePolicySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const policy = await createMarketplacePolicy(parsed.data, req.session.userId!);
+      audit(req, "marketplace.policy.create", { policyId: policy.id, policyName: policy.policyName, severity: "medium" });
+      res.status(201).json({ policy });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/marketplace/policies/update", requireFounder, async (req, res) => {
+    const parsed = UpdateMarketplacePolicySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    const { policyId, ...updates } = parsed.data;
+    try {
+      const policy = await updateMarketplacePolicy(policyId, updates);
+      audit(req, "marketplace.policy.update", { policyId: policy.id, severity: "medium" });
+      res.json({ policy });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/marketplace/policies/activate", requireFounder, async (req, res) => {
+    const parsed = MktPolicyIdSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const policy = await activateMarketplacePolicy(parsed.data.policyId);
+      audit(req, "marketplace.policy.activate", { policyId: policy.id, policyName: policy.policyName, severity: "high" });
+      res.json({ policy, message: "Marketplace policy activated." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/marketplace/policies/deactivate", requireFounder, async (req, res) => {
+    const parsed = MktPolicyIdSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const policy = await deactivateMarketplacePolicy(parsed.data.policyId);
+      audit(req, "marketplace.policy.deactivate", { policyId: policy.id, policyName: policy.policyName, severity: "high" });
+      res.json({ policy, message: "Marketplace policy deactivated." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
 }
