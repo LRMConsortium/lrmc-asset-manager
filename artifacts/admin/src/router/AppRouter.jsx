@@ -13,6 +13,7 @@ import Login from "../auth/Login";
 import Unauthorized from "../auth/Unauthorized";
 import AuditLogPage from "../pages/AuditLogPage";
 import AdminDashboardPage from "../pages/AdminDashboardPage";
+import DocumentReviewCenter from "../backoffice/modules/Documents/DocumentReviewCenter";
 
 export default function AppRouter() {
   return (
@@ -87,6 +88,16 @@ export default function AppRouter() {
           element={
             <ProtectedRoute allow={["admin", "founder"]}>
               <AuditLogPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Document Review Centre */}
+        <Route
+          path="/documents/review"
+          element={
+            <ProtectedRoute allow={["admin", "founder"]}>
+              <DocumentReviewCenter />
             </ProtectedRoute>
           }
         />

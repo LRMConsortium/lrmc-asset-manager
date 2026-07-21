@@ -32,6 +32,7 @@ import { mountIdentityConfirmationRoutes } from "../documents/identityConfirmati
 import { mountMaritalStatusVerificationRoutes } from "../documents/maritalStatusVerification";
 import { mountBirthRecordConfirmationRoutes } from "../documents/birthRecordConfirmation";
 import { mountCriminalBackgroundCheckRoutes } from "../documents/criminalBackgroundCheck";
+import { mountHqAggregatorRoutes } from "../documents/hqAggregator";
 
 const router: IRouter = Router();
 
@@ -68,5 +69,6 @@ mountIdentityConfirmationRoutes(router, adminRouter, publicRouter);
 mountMaritalStatusVerificationRoutes(router, adminRouter, publicRouter);
 mountBirthRecordConfirmationRoutes(router, adminRouter, publicRouter);
 mountCriminalBackgroundCheckRoutes(router, adminRouter, publicRouter);
+mountHqAggregatorRoutes(router, adminRouter);
 
 export default router;

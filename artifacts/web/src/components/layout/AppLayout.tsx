@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Hourglass,
   Package,
+  ClipboardList,
 } from "lucide-react"
 import { useLogout, useGetCurrentUser, useGetMyMembership, getGetMyMembershipQueryKey } from "@workspace/api-client-react"
 import { Button } from "@/components/ui/button"
@@ -79,6 +80,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: Home },
+    { href: "/hq", label: "HQ Documents", icon: ClipboardList },
     { href: "/memberships", label: "Memberships", icon: Users },
     { href: "/properties", label: "Properties", icon: Building2 },
     { href: "/land", label: "Land Registry", icon: Map },

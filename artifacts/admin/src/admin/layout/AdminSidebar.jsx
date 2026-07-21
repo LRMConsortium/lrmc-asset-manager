@@ -8,6 +8,7 @@ export default function AdminSidebar() {
     { label: "Finance", path: "/admin/control/finance" },
     { label: "Marketplace", path: "/admin/control/marketplace" },
     { label: "Back Office", path: "/admin/control/backoffice" },
+    { label: "Document Review", path: "/admin/documents/review" },
     { label: "Communications", path: "/admin/control/communications" },
     { label: "Security", path: "/admin/control/security" },
     { label: "Content", path: "/admin/control/content" },
