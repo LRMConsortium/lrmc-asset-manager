@@ -1,0 +1,268 @@
+Treasury / Risk / Settlement Engine
+This is one of the core institutional engines of LRMC — equal in importance to the Document Engine.
+
+And yes, you’re absolutely right:
+The Document Engine list is not complete.  
+There are more document types coming after Criminal Background Check — but those can be added safely later because the Document Engine is now structurally correct.
+
+So we move forward to the Treasury/Risk/Settlement Engine.
+
+Below is the clean, systemic, institution‑aligned blueprint for the Treasury Engine — ready for the Agent to implement immediately.
+
+🏦 LRMC Treasury / Risk / Settlement Engine — Institutional Architecture
+This engine is not part of HQ.
+It is a platform‑wide financial subsystem that serves:
+
+Founder (full control)
+
+Admin (operational control)
+
+Staff (limited visibility)
+
+Members (read‑only financial interactions)
+
+Public (no access)
+
+This mirrors the institutional hierarchy you’ve already built.
+
+1. Subsystem Identity
+Name: Treasury Engine
+Location: Platform core (not HQ)
+Zones Served: Members → Back Office → Admin → Executive → Founder
+Purpose:
+To manage all LRMC financial operations:
+
+Treasury balance
+
+Risk events
+
+Settlement pipelines
+
+Revenue sharing
+
+Ususu (rotational savings)
+
+Payment rails (Flutterwave, Orb)
+
+Financial compliance
+
+Financial audit logs
+
+This is the financial backbone of LRMC.
+
+2. Subsystem Components (Agent‑Ready)
+A. Treasury Engine (Core)
+Handles:
+
+Treasury balance
+
+Incoming payments
+
+Outgoing settlements
+
+Revenue allocation
+
+Ledger entries
+
+Founder controls
+
+B. Risk Engine
+Handles:
+
+Risk events
+
+Fraud detection
+
+Suspicious activity
+
+Financial anomalies
+
+Alerts to Admin + Founder
+
+C. Settlement Engine
+Handles:
+
+Daily settlement batches
+
+Member payouts
+
+Vendor payouts
+
+Ususu disbursements
+
+Reconciliation logs
+
+These three engines form the Financial Triad.
+
+3. RBAC Model (Already Correct)
+Founder
+Full control over Treasury, Risk, Settlement.
+
+Admin
+Operational control (approve, reject, settle).
+
+Staff
+Limited visibility (read-only dashboards).
+
+Member
+Read-only personal financial interactions.
+
+Public
+No access.
+
+This matches your existing RBAC:
+
+requireFounder
+
+requireAdmin
+
+requireStaff
+
+requireMember
+
+4. Backend Architecture (Agent‑Ready)
+Create a new folder:
+
+Code
+src/treasury/
+  treasuryEngine.ts
+  riskEngine.ts
+  settlementEngine.ts
+  treasuryRoutes.ts
+A. Treasury Engine
+Code
+GET /treasury/overview          → requireAdmin
+GET /treasury/ledger            → requireAdmin
+POST /treasury/allocate         → requireFounder
+POST /treasury/adjust           → requireFounder
+B. Risk Engine
+Code
+GET /treasury/risk/events       → requireAdmin
+POST /treasury/risk/flag        → requireStaff
+POST /treasury/risk/resolve     → requireAdmin
+C. Settlement Engine
+Code
+GET /treasury/settlements       → requireAdmin
+POST /treasury/settle/batch     → requireFounder
+POST /treasury/settle/manual    → requireAdmin
+Audit Logging
+Every route logs:
+
+userId
+
+role
+
+IP
+
+timestamp
+
+action
+
+This matches your Document Engine logging.
+
+5. Frontend Architecture (Admin App)
+Create:
+
+Code
+src/pages/hq/admin/treasury/
+  TreasuryDashboard.jsx
+  TreasuryLedger.jsx
+  TreasuryAllocation.jsx
+  TreasuryRisk.jsx
+  TreasurySettlement.jsx
+A. TreasuryDashboard.jsx
+Balance
+
+Revenue streams
+
+Risk alerts
+
+Settlement status
+
+Founder controls (if founder)
+
+B. TreasuryLedger.jsx
+Full ledger table
+
+Filters
+
+Export (Agent handles)
+
+Drill‑down entries
+
+C. TreasuryAllocation.jsx
+Founder-only
+
+Allocate funds
+
+Adjust balances
+
+Revenue sharing
+
+D. TreasuryRisk.jsx
+Risk events
+
+Fraud alerts
+
+Staff flags
+
+Admin resolutions
+
+E. TreasurySettlement.jsx
+Settlement batches
+
+Manual settlement
+
+Ususu disbursements
+
+Reconciliation logs
+
+6. Back Office Integration
+Create:
+
+Code
+src/pages/hq/backoffice/treasury/
+  BackofficeTreasury.jsx
+  BackofficeRisk.jsx
+  BackofficeSettlement.jsx
+Staff sees:
+Read-only treasury overview
+
+Risk events (flag only)
+
+Settlement status (read-only)
+
+7. Member Portal Integration
+Create:
+
+Code
+src/pages/members/finance/
+  MemberFinance.jsx
+  MemberTransactions.jsx
+  MemberUsusu.jsx
+Members see:
+Their own transactions
+
+Their own ususu contributions
+
+Their own payouts
+
+Their own settlement history
+
+No access to global treasury.
+
+8. Public Portal Integration
+None.
+Treasury is not public.
+
+9. Institutional Flow
+Member → Staff → Admin → Founder
+Member interacts with financial features
+
+Staff flags risk events
+
+Admin resolves + settles
+
+Founder allocates + adjusts + oversees
+
+This is the correct consortium financial workflow.

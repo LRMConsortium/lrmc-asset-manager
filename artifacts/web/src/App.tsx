@@ -42,6 +42,9 @@ import MembersHousing from '@/pages/members/MembersHousing';
 import MembersMarketplace from '@/pages/members/MembersMarketplace';
 import MembersDocuments from '@/pages/members/MembersDocuments';
 import MembersProfile from '@/pages/members/MembersProfile';
+import MemberFinance from '@/pages/members/finance/MemberFinance';
+import MemberTransactions from '@/pages/members/finance/MemberTransactions';
+import MemberUsusu from '@/pages/members/finance/MemberUsusu';
 import PublicPortal from '@/pages/public/PublicPortal';
 import PublicMarketplacePreview from '@/pages/public/PublicMarketplacePreview';
 import PublicMembership from '@/pages/public/PublicMembership';
@@ -118,6 +121,9 @@ function Router() {
       <Route path="/members/marketplace" component={() => <ProtectedRoute component={MembersMarketplace} />} />
       <Route path="/members/documents" component={() => <ProtectedRoute component={MembersDocuments} />} />
       <Route path="/members/profile" component={() => <ProtectedRoute component={MembersProfile} />} />
+      <Route path="/members/finance" component={() => <ProtectedRoute component={MemberFinance} />} />
+      <Route path="/members/finance/transactions" component={() => <ProtectedRoute component={MemberTransactions} />} />
+      <Route path="/members/finance/ususu" component={() => <ProtectedRoute component={MemberUsusu} />} />
 
       {/* Admin Only Routes */}
       <Route path="/prospecting" component={() => <ProtectedRoute component={Prospecting} adminOnly />} />

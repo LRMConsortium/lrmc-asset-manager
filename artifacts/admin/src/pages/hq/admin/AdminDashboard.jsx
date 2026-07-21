@@ -1,8 +1,10 @@
+import { Link } from "react-router-dom";
 import HQWingShell from "../HQWingShell";
 import MetricCard from "../../../components/hq/MetricCard";
 import SectionHeader from "../../../components/hq/SectionHeader";
 import TaskList from "../../../components/hq/TaskList";
 import { ADMIN_NAV } from "./_nav";
+import { useAuth } from "../../../context/AuthContext";
 
 const METRICS = [
   { label: "Active Members",  value: "1,284", trend: "+12 this month", trendUp: true  },
@@ -20,6 +22,9 @@ const COMPLIANCE_ALERTS = [
 ];
 
 export default function AdminDashboard() {
+  const { user } = useAuth();
+  const isFounder = user?.role === "founder";
+
   return (
     <HQWingShell wingLabel="Admin Area" navItems={ADMIN_NAV}>
       <div className="max-w-5xl mx-auto space-y-8">
@@ -81,6 +86,28 @@ export default function AdminDashboard() {
             ))}
           </div>
         </div>
+
+        {/* ── Founder access point — invisible to all other roles ── */}
+        {isFounder && (
+          <div className="flex justify-end pt-4 border-t border-white/5">
+            <Link
+              to="/hq/founder"
+              className="group flex items-center gap-2 text-[10px] font-mono text-amber-500/30 hover:text-amber-500/70 transition-all duration-300"
+              title="Founder Command Center"
+            >
+              <svg
+                className="w-3.5 h-3.5 opacity-40 group-hover:opacity-80 transition-opacity"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5L12 1z" />
+              </svg>
+              <span className="opacity-40 group-hover:opacity-80 transition-opacity tracking-widest uppercase">
+                FCC
+              </span>
+            </Link>
+          </div>
+        )}
       </div>
     </HQWingShell>
   );

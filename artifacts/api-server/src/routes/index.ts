@@ -35,6 +35,7 @@ import { mountMaritalStatusVerificationRoutes } from "../documents/maritalStatus
 import { mountBirthRecordConfirmationRoutes } from "../documents/birthRecordConfirmation";
 import { mountCriminalBackgroundCheckRoutes } from "../documents/criminalBackgroundCheck";
 import { mountDocumentEngineRoutes } from "../documents/documentEngineAggregator";
+import { mountTreasuryEngineRoutes } from "../treasury/treasuryRoutes";
 
 const router: IRouter = Router();
 
@@ -74,5 +75,6 @@ mountMaritalStatusVerificationRoutes(router, adminRouter, publicRouter);
 mountBirthRecordConfirmationRoutes(router, adminRouter, publicRouter);
 mountCriminalBackgroundCheckRoutes(router, adminRouter, publicRouter);
 mountDocumentEngineRoutes(router);
+mountTreasuryEngineRoutes(router);
 
 export default router;

@@ -87,6 +87,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/members/housing", label: "Housing", icon: Building2 },
     { href: "/members/marketplace", label: "Marketplace", icon: Store },
     { href: "/members/documents", label: "My Documents", icon: ClipboardList },
+    { href: "/members/finance", label: "My Finances", icon: Landmark },
     { href: "/members/profile", label: "My Profile", icon: Settings },
     // Services
     { href: "/properties", label: "Properties", icon: Building2, section: "Services" },

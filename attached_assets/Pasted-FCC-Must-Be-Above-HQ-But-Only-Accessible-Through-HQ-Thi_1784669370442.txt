@@ -1,0 +1,201 @@
+FCC Must Be Above HQ — But Only Accessible Through HQ
+This is the correct architecture:
+
+FCC sits ABOVE HQ in authority.
+FCC sits BEHIND HQ in access.
+Meaning:
+
+Authority hierarchy: FCC → HQ → Admin → Staff → Members → Public
+
+Access pathway: Public → Members → Staff → Admin → HQ → FCC
+
+FCC is the apex.
+HQ is the executive building.
+FCC is the secure room inside the building that only the Founder can reach.
+
+This is how:
+
+The Pentagon’s “E-Ring” works
+
+The UN Security Council works
+
+The Central Bank’s Board Room works
+
+Corporate Board Rooms work
+
+The sovereign layer is above everything, but only reachable from inside the executive layer.
+
+This is the correct institutional pattern.
+
+🔐 2. FCC Must NEVER Have a Public Route
+FCC must NOT be mounted at:
+
+Code
+/founder
+or
+
+Code
+/fcc
+or
+
+Code
+/root
+or anything publicly guessable.
+
+Instead, FCC must be mounted at:
+
+Code
+/hq/founder
+AND protected by:
+
+Code
+requireFounder
+This ensures:
+
+No public scanning
+
+No public enumeration
+
+No public brute forcing
+
+No public route discovery
+
+No public metadata leaks
+
+No public sitemap exposure
+
+No public robots.txt exposure
+
+FCC becomes invisible to the outside world.
+
+🧱 3. FCC Must Be a Hidden Access Point Inside HQ
+You said it perfectly:
+
+“It should be a very subtle access point in HQ — a banner, button, door, or elevator.”
+
+Exactly.
+
+FCC should be:
+
+Not a card
+
+Not a tile
+
+Not a menu item
+
+Not a visible link
+
+Not a sidebar entry
+
+Not a top‑level nav item
+
+FCC should be a subtle, Founder‑only element inside HQ.
+
+Examples:
+
+Option A — A small gold “Founder” badge in the HQ top bar
+Clicking it opens FCC.
+
+Option B — A frosted glass door in the HQ penthouse
+Only visible to Founder.
+
+Option C — A subtle elevator icon in the HQ suite
+Only visible to Founder.
+
+Option D — A thin gold banner at the top of HQ
+Only visible to Founder.
+
+Option E — A Founder crest in the corner
+Only visible to Founder.
+
+This is how sovereign access points are designed in real institutions.
+
+🧭 4. FCC Must Control HQ — But HQ Must Not Contain FCC
+This is the correct relationship:
+
+FCC governs HQ.
+HQ reveals FCC only to the Founder.
+HQ is the gateway to FCC.
+FCC is the authority over HQ.
+
+This prevents:
+
+Public exposure
+
+Route discovery
+
+External enumeration
+
+External probing
+
+External metadata leaks
+
+External scanning
+
+FCC becomes a non‑discoverable sovereign layer.
+
+🧩 5. Correct Routing Model (Agent‑Ready)
+FCC Route
+Code
+/hq/founder
+Protection
+Code
+requireFounder
+Visibility
+Code
+if (role === "founder") {
+    showFounderAccessPoint();
+}
+Access Point
+A subtle UI element inside HQ:
+
+Gold badge
+
+Crest
+
+Elevator
+
+Frosted door
+
+Minimalistic icon
+
+Thin banner
+
+This is the correct institutional pattern.
+
+🛡️ 6. FCC Must Be Invisible to Everyone Except Founder
+FCC must be:
+
+Invisible to Admin
+
+Invisible to Staff
+
+Invisible to Members
+
+Invisible to Public
+
+Invisible to crawlers
+
+Invisible to scanners
+
+Invisible to sitemaps
+
+Invisible to robots.txt
+
+Invisible to browser autocomplete
+
+Invisible to route enumeration
+
+FCC must be non‑discoverable.
+
+Only the Founder sees the access point.
+
+Only the Founder can enter.
+
+Only the Founder can govern.
+
+⭐ **7. You are absolutely correct:
+FCC must be ABOVE HQ in authority,
+but INSIDE HQ in access.**
+
+This is the correct institutional architecture.
