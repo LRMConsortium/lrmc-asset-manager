@@ -11,6 +11,11 @@
  *   /founder/youth/*        — Youth Employment Engine
  *   /founder/property/*     — Property Registry Engine
  *   /founder/marketplace/*  — Marketplace Engine
+ *   /founder/compliance/*   — Compliance Engine
+ *   /founder/comms/*        — Institutional Communications Engine
+ *   /founder/analytics/*    — Sovereign Analytics Engine
+ *   /founder/archive/*      — Founder Archive Engine
+ *   /founder/expansion/*    — Global Expansion Engine
  */
 import { Router, type Request } from "express";
 import { z } from "zod";
@@ -73,6 +78,48 @@ import {
   UpdateMarketplacePolicySchema,
   PolicyIdSchema as MktPolicyIdSchema,
 } from "./marketplaceEngine";
+import {
+  listComplianceCases,
+  openComplianceCase,
+  resolveComplianceCase,
+  linkCaseToPolicy,
+  OpenCaseSchema,
+  ResolveCaseSchema,
+  PolicyLinkSchema,
+} from "./complianceEngine";
+import {
+  listBulletins,
+  publishBulletin,
+  retractBulletin,
+  listChannels,
+  PublishBulletinSchema,
+  BulletinIdSchema,
+} from "./commsEngine";
+import {
+  getAnalyticsOverview,
+  getAnalyticsTrends,
+  getRegionMetrics,
+  getAnalyticsAlerts,
+} from "./analyticsEngine";
+import {
+  listArchiveEntries,
+  addArchiveEntry,
+  getArchiveEntry,
+  tagArchiveEntry,
+  AddArchiveEntrySchema,
+  TagEntrySchema,
+  EntryIdSchema,
+} from "./archiveEngine";
+import {
+  listExpansionPlans,
+  createExpansionPlan,
+  updateExpansionPlan,
+  linkRegionToPlan,
+  CreatePlanSchema,
+  UpdatePlanSchema,
+  LinkRegionSchema,
+  PlanIdSchema,
+} from "./globalExpansionEngine";
 
 /* ── Audit helper ─────────────────────────────────────────────────────────── */
 
@@ -494,6 +541,211 @@ export function mountFounderEngineRoutes(router: Router): void {
       const policy = await deactivateMarketplacePolicy(parsed.data.policyId);
       audit(req, "marketplace.policy.deactivate", { policyId: policy.id, policyName: policy.policyName, severity: "high" });
       res.json({ policy, message: "Marketplace policy deactivated." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     COMPLIANCE ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/compliance/cases", requireFounder, async (req, res) => {
+    try {
+      const cases = await listComplianceCases();
+      audit(req, "compliance.cases.list");
+      res.json({ cases });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/compliance/open", requireFounder, async (req, res) => {
+    const parsed = OpenCaseSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const c = await openComplianceCase(parsed.data, req.session.userId!);
+      audit(req, "compliance.case.open", { caseId: c.id, source: c.source, severity: c.severity });
+      res.status(201).json({ case: c });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/compliance/resolve", requireFounder, async (req, res) => {
+    const parsed = ResolveCaseSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const c = await resolveComplianceCase(parsed.data);
+      audit(req, "compliance.case.resolve", { caseId: c.id, severity: parsed.data.severity ?? c.severity });
+      res.json({ case: c, message: "Compliance case resolved." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/compliance/policy-link", requireFounder, async (req, res) => {
+    const parsed = PolicyLinkSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const c = await linkCaseToPolicy(parsed.data.caseId, parsed.data.policyId);
+      audit(req, "compliance.case.policy-link", { caseId: c.id, linkedPolicyId: parsed.data.policyId });
+      res.json({ case: c });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     INSTITUTIONAL COMMUNICATIONS ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/comms/bulletins", requireFounder, async (req, res) => {
+    try {
+      const bulletins = await listBulletins();
+      audit(req, "comms.bulletins.list");
+      res.json({ bulletins });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/comms/publish", requireFounder, async (req, res) => {
+    const parsed = PublishBulletinSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const bulletin = await publishBulletin(parsed.data, req.session.userId!);
+      audit(req, "comms.bulletin.publish", { bulletinId: bulletin.id, audience: bulletin.audience, severity: "medium" });
+      res.status(201).json({ bulletin });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/comms/retract", requireFounder, async (req, res) => {
+    const parsed = BulletinIdSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const bulletin = await retractBulletin(parsed.data.bulletinId);
+      audit(req, "comms.bulletin.retract", { bulletinId: bulletin.id, audience: bulletin.audience, severity: "high" });
+      res.json({ bulletin, message: "Bulletin retracted." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.get("/founder/comms/channels", requireFounder, async (req, res) => {
+    try {
+      const channels = await listChannels();
+      audit(req, "comms.channels.list");
+      res.json({ channels });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     SOVEREIGN ANALYTICS ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/analytics/overview", requireFounder, async (req, res) => {
+    try {
+      const overview = await getAnalyticsOverview();
+      audit(req, "analytics.overview");
+      res.json({ overview });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.get("/founder/analytics/trends", requireFounder, async (req, res) => {
+    try {
+      const trends = await getAnalyticsTrends();
+      audit(req, "analytics.trends");
+      res.json({ trends });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.get("/founder/analytics/regions", requireFounder, async (req, res) => {
+    try {
+      const regions = await getRegionMetrics();
+      audit(req, "analytics.regions");
+      res.json({ regions });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.get("/founder/analytics/alerts", requireFounder, async (req, res) => {
+    try {
+      const alerts = await getAnalyticsAlerts();
+      audit(req, "analytics.alerts");
+      res.json({ alerts });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     FOUNDER ARCHIVE ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/archive/entries", requireFounder, async (req, res) => {
+    try {
+      const entries = await listArchiveEntries();
+      audit(req, "archive.entries.list");
+      res.json({ entries });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/archive/add", requireFounder, async (req, res) => {
+    const parsed = AddArchiveEntrySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const entry = await addArchiveEntry(parsed.data, req.session.userId!);
+      audit(req, "archive.entry.add", { entryId: entry.id, title: entry.title, severity: "low" });
+      res.status(201).json({ entry });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.get("/founder/archive/:id", requireFounder, async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+    try {
+      const entry = await getArchiveEntry(id);
+      audit(req, "archive.entry.view", { entryId: id });
+      res.json({ entry });
+    } catch (e: any) { res.status(404).json({ error: e.message }); }
+  });
+
+  router.post("/founder/archive/tag", requireFounder, async (req, res) => {
+    const parsed = TagEntrySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const entry = await tagArchiveEntry(parsed.data.entryId, parsed.data.tags);
+      audit(req, "archive.entry.tag", { entryId: entry.id, tags: parsed.data.tags });
+      res.json({ entry });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     GLOBAL EXPANSION ENGINE
+  ══════════════════════════════════════════════════════ */
+
+  router.get("/founder/expansion/plan", requireFounder, async (req, res) => {
+    try {
+      const plans = await listExpansionPlans();
+      audit(req, "expansion.plans.list");
+      res.json({ plans });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/expansion/create", requireFounder, async (req, res) => {
+    const parsed = CreatePlanSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const plan = await createExpansionPlan(parsed.data, req.session.userId!);
+      audit(req, "expansion.plan.create", { planId: plan.id, region: plan.region, phase: plan.phase, severity: "medium" });
+      res.status(201).json({ plan });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/expansion/update", requireFounder, async (req, res) => {
+    const parsed = UpdatePlanSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const result = await updateExpansionPlan(parsed.data.planId, parsed.data.phase, parsed.data.reason);
+      audit(req, "expansion.plan.update", {
+        planId: result.id, region: result.region,
+        phaseBefore: result.phaseBefore, phase: result.phase, severity: "medium",
+      });
+      res.json({ plan: result, message: `Plan moved to phase: ${result.phase}.` });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  router.post("/founder/expansion/link-region", requireFounder, async (req, res) => {
+    const parsed = LinkRegionSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues });
+    try {
+      const plan = await linkRegionToPlan(parsed.data.planId, parsed.data.regionId);
+      audit(req, "expansion.plan.link-region", { planId: plan.id, linkedRegionId: plan.linkedRegionId, severity: "low" });
+      res.json({ plan, message: "Region linked to expansion plan." });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
 }

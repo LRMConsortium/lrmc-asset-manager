@@ -1,0 +1,168 @@
+Batch 3 overview
+Engine	Core purpose	Lives in UI	Guard
+Compliance Engine	End‑to‑end institutional compliance	FCC	requireFounder
+Institutional Comms Engine	Internal directives, notices, briefings	FCC	requireFounder
+Sovereign Analytics Engine	High‑level intelligence, trends, signals	FCC	requireFounder
+Founder Archive Engine	Institutional memory, decisions, artifacts	FCC	requireFounder
+Global Expansion Engine	Cross‑region rollout, strategy, staging	FCC	requireFounder
+
+
+All five are FCC‑only, invisible to every other role, and accessed only via the ⬡ crest.
+
+1. Compliance Engine
+Backend:
+
+src/founder/complianceEngine.ts
+
+GET /founder/compliance/cases — list all compliance cases
+
+POST /founder/compliance/open — open a case (source: treasury, documents, marketplace, youth, property)
+
+POST /founder/compliance/resolve — resolve case (with resolution notes + severity)
+
+POST /founder/compliance/policy-link — link case to a policy
+
+All routes: requireFounder, full audit (caseId, source, severity, before/after).
+
+FCC section (§ XI):
+
+Compliance case table (source, severity, status)
+
+Filters by engine (Document, Treasury, Youth, Property, Marketplace)
+
+Actions: Open, Resolve, Link to Policy
+
+Small “Compliance Heat” strip showing counts by severity.
+
+2. Institutional Communications Engine
+Backend:
+
+src/founder/commsEngine.ts
+
+GET /founder/comms/bulletins — list internal bulletins
+
+POST /founder/comms/publish — publish bulletin (audience: admin, staff, members)
+
+POST /founder/comms/retract — retract bulletin
+
+GET /founder/comms/channels — list channels (HQ, Backoffice, Members, Public‑proxy)
+
+All routes: requireFounder, audit (bulletinId, audience, action).
+
+FCC section (§ XII):
+
+Bulletin list (title, audience, status: draft/live/retracted)
+
+“Publish Bulletin” form (title, body, audience)
+
+“Retract” button per bulletin
+
+Channel overview: which subsystems currently have active directives.
+
+3. Sovereign Analytics Engine
+Backend:
+
+src/founder/analyticsEngine.ts
+
+GET /founder/analytics/overview — high‑level metrics (members, treasury, risk, documents, marketplace)
+
+GET /founder/analytics/trends — time‑series for key signals
+
+GET /founder/analytics/regions — per‑region metrics
+
+GET /founder/analytics/alerts — analytics‑driven alerts (e.g., “risk spike in Region X”).
+
+All routes: requireFounder.
+
+FCC section (§ XIII):
+
+Overview grid: members, active programs, treasury health, risk index, compliance load
+
+Trend charts (simple line/area) for:
+
+Member growth
+
+Treasury inflow/outflow
+
+Risk events
+
+Document volume
+
+Region comparison table (region, members, treasury, risk, compliance).
+
+4. Founder Archive Engine
+Backend:
+
+src/founder/archiveEngine.ts
+
+GET /founder/archive/entries — list archive entries
+
+POST /founder/archive/add — add entry (decision, rationale, linked engines)
+
+GET /founder/archive/:id — view full entry
+
+POST /founder/archive/tag — tag entry (e.g., “Treasury”, “Policy”, “Region”, “Youth”).
+
+All routes: requireFounder.
+
+FCC section (§ XIV):
+
+Archive list (date, title, tags, linked engines)
+
+“Add Entry” form:
+
+Title
+
+Narrative
+
+Linked subsystems (checkboxes)
+
+Tags
+
+Detail view: full narrative + timeline of related actions (pulled from audit logs).
+
+This becomes your institutional memory—what you decided, when, and why.
+
+5. Global Expansion Engine
+Backend:
+
+src/founder/globalExpansionEngine.ts
+
+GET /founder/expansion/plan — list expansion plans (region, phase)
+
+POST /founder/expansion/create — create plan (region, phases: explore → prepare → launch → scale)
+
+POST /founder/expansion/update — move plan through phases
+
+POST /founder/expansion/link-region — bind plan to a region from founder_regions.
+
+All routes: requireFounder, audit (planId, region, phaseBefore/after).
+
+FCC section (§ XV):
+
+Expansion plan table (region, current phase, target date)
+
+Phase controls (advance/rollback with reason)
+
+“Create Expansion Plan” form:
+
+Region picker (from Region Engine)
+
+Initial phase
+
+Notes
+
+Small map‑style list: which regions are live, in pilot, or in planning.
+
+How these five sit inside FCC
+Once built and mounted:
+
+They’re added as §§ XI–XV in the FCC layout, after Marketplace and before the final Institutional Logs.
+
+All five:
+
+Use the same sovereign visual identity (obsidian + gold + amber).
+
+Are only reachable via the ⬡ crest → /hq/founder.
+
+Never appear in any nav, sidebar, or public/member/admin UI.

@@ -6,6 +6,10 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
+// json arrays stored as text[] — Drizzle pg core doesn't expose array() in all versions,
+// so we use a text column and (de)serialize in the engine layer where needed.
+// For tags / linkedEngines we store as JSON text.
+
 /* ── Founder Policy Engine ───────────────────────────────────────────────── */
 
 export const founderPoliciesTable = pgTable("founder_policies", {
@@ -103,3 +107,64 @@ export const founderRegionsTable = pgTable("founder_regions", {
                         .$onUpdate(() => new Date()),
 });
 export type FounderRegion = typeof founderRegionsTable.$inferSelect;
+
+/* ── Compliance Engine ───────────────────────────────────────────────────── */
+
+export const founderComplianceCases = pgTable("founder_compliance_cases", {
+  id:              serial("id").primaryKey(),
+  source:          text("source").notNull(),          // treasury | documents | marketplace | youth | property
+  status:          text("status").notNull().default("open"), // open | investigating | resolved
+  severity:        text("severity").notNull().default("medium"), // low | medium | high | critical
+  summary:         text("summary").notNull(),
+  resolutionNotes: text("resolution_notes"),
+  linkedPolicyId:  integer("linked_policy_id"),
+  createdBy:       integer("created_by").notNull(),
+  createdAt:       timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt:       timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+                     .$onUpdate(() => new Date()),
+});
+export type FounderComplianceCase = typeof founderComplianceCases.$inferSelect;
+
+/* ── Institutional Comms Engine ─────────────────────────────────────────── */
+
+export const founderBulletins = pgTable("founder_bulletins", {
+  id:        serial("id").primaryKey(),
+  title:     text("title").notNull(),
+  body:      text("body").notNull(),
+  audience:  text("audience").notNull().default("admin"), // admin | staff | members | all
+  status:    text("status").notNull().default("live"),    // draft | live | retracted
+  createdBy: integer("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+               .$onUpdate(() => new Date()),
+});
+export type FounderBulletin = typeof founderBulletins.$inferSelect;
+
+/* ── Founder Archive Engine ─────────────────────────────────────────────── */
+
+export const founderArchiveEntries = pgTable("founder_archive_entries", {
+  id:            serial("id").primaryKey(),
+  title:         text("title").notNull(),
+  narrative:     text("narrative").notNull(),
+  linkedEngines: text("linked_engines").notNull().default("[]"), // JSON text array
+  tags:          text("tags").notNull().default("[]"),            // JSON text array
+  createdBy:     integer("created_by").notNull(),
+  createdAt:     timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export type FounderArchiveEntry = typeof founderArchiveEntries.$inferSelect;
+
+/* ── Global Expansion Engine ────────────────────────────────────────────── */
+
+export const founderExpansionPlans = pgTable("founder_expansion_plans", {
+  id:             serial("id").primaryKey(),
+  region:         text("region").notNull(),
+  phase:          text("phase").notNull().default("explore"), // explore | prepare | launch | scale
+  notes:          text("notes"),
+  targetDate:     timestamp("target_date", { withTimezone: true }),
+  linkedRegionId: integer("linked_region_id"),
+  createdBy:      integer("created_by").notNull(),
+  createdAt:      timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt:      timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+                    .$onUpdate(() => new Date()),
+});
+export type FounderExpansionPlan = typeof founderExpansionPlans.$inferSelect;

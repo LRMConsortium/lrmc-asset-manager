@@ -180,15 +180,38 @@ export default function FounderCommandCenter() {
   const [policies,      setPolicies]      = useState(null);
   const [rdRoadmap,     setRdRoadmap]     = useState(null);
   const [regions,       setRegions]       = useState(null);
-  const [youthPrograms, setYouthPrograms] = useState(null);
-  const [propRules,     setPropRules]     = useState(null);
-  const [mktPolicies,   setMktPolicies]   = useState(null);
+  const [youthPrograms,   setYouthPrograms]   = useState(null);
+  const [propRules,       setPropRules]       = useState(null);
+  const [mktPolicies,     setMktPolicies]     = useState(null);
+  // Batch 3
+  const [compCases,       setCompCases]       = useState(null);
+  const [compFilter,      setCompFilter]      = useState("all");
+  const [bulletins,       setBulletins]       = useState(null);
+  const [channels,        setChannels]        = useState(null);
+  const [analyticsOvr,    setAnalyticsOvr]    = useState(null);
+  const [analyticsTrends, setAnalyticsTrends] = useState(null);
+  const [analyticsReg,    setAnalyticsReg]    = useState(null);
+  const [analyticsAlerts, setAnalyticsAlerts] = useState(null);
+  const [archiveEntries,  setArchiveEntries]  = useState(null);
+  const [archiveDetail,   setArchiveDetail]   = useState(null);
+  const [expansionPlans,  setExpansionPlans]  = useState(null);
   const [loading,     setLoading]     = useState(true);
   const [processing,  setProcessing]  = useState(null);
   const [feedback,    setFeedback]    = useState(null);
 
   const [alloc, setAlloc] = useState({ sourceType: "usd_reserve", destType: "gmd_operational", amountCents: "", description: "" });
   const [adj,   setAdj]   = useState({ accountType: "usd_reserve", amountCents: "", description: "", direction: "credit" });
+
+  // Batch 3 forms
+  const [caseForm,       setCaseForm]       = useState({ source: "treasury", summary: "", severity: "medium" });
+  const [resolveForm,    setResolveForm]    = useState({ caseId: "", resolutionNotes: "", severity: "medium" });
+  const [policyLinkForm, setPolicyLinkForm] = useState({ caseId: "", policyId: "" });
+  const [bulletinForm,   setBulletinForm]   = useState({ title: "", body: "", audience: "admin" });
+  const [archiveForm,    setArchiveForm]    = useState({ title: "", narrative: "", linkedEngines: [], tags: "" });
+  const [archiveTagForm, setArchiveTagForm] = useState({ entryId: "", tags: "" });
+  const [expForm,        setExpForm]        = useState({ region: "", initialPhase: "explore", notes: "", targetDate: "" });
+  const [expUpdateForm,  setExpUpdateForm]  = useState({ planId: "", phase: "explore", reason: "" });
+  const [expLinkForm,    setExpLinkForm]    = useState({ planId: "", regionId: "" });
 
   // Youth forms
   const [youthForm,        setYouthForm]        = useState({ title: "", description: "", region: "Global", complianceLevel: "standard", status: "draft" });
@@ -235,6 +258,28 @@ export default function FounderCommandCenter() {
       setYouthPrograms(youth?.programs ?? []);
       setPropRules(prop?.rules ?? []);
       setMktPolicies(mkt?.policies ?? []);
+
+      // Batch 3 — fire in parallel
+      const [comp, bull, ch, aOvr, aTrend, aReg, aAlert, arch, exp] = await Promise.all([
+        apiClient("founder/compliance/cases"),
+        apiClient("founder/comms/bulletins"),
+        apiClient("founder/comms/channels"),
+        apiClient("founder/analytics/overview"),
+        apiClient("founder/analytics/trends"),
+        apiClient("founder/analytics/regions"),
+        apiClient("founder/analytics/alerts"),
+        apiClient("founder/archive/entries"),
+        apiClient("founder/expansion/plan"),
+      ]);
+      setCompCases(comp?.cases ?? []);
+      setBulletins(bull?.bulletins ?? []);
+      setChannels(ch?.channels ?? []);
+      setAnalyticsOvr(aOvr?.overview ?? null);
+      setAnalyticsTrends(aTrend?.trends ?? []);
+      setAnalyticsReg(aReg?.regions ?? []);
+      setAnalyticsAlerts(aAlert?.alerts ?? []);
+      setArchiveEntries(arch?.entries ?? []);
+      setExpansionPlans(exp?.plans ?? []);
     } catch { /* sections render their own empty state */ }
     finally { setLoading(false); }
   }, []);
@@ -327,6 +372,71 @@ export default function FounderCommandCenter() {
   };
   const handleActivateRegion = (id) =>
     post("founder/regions/activate", { regionId: id }, `region-activate-${id}`);
+
+  /* ── Compliance handlers ─────────────────────────────────────────── */
+  const handleOpenCase = async (e) => {
+    e.preventDefault();
+    await post("founder/compliance/open", caseForm, "comp-open");
+    setCaseForm({ source: "treasury", summary: "", severity: "medium" });
+  };
+  const handleResolveCase = async (e) => {
+    e.preventDefault();
+    await post("founder/compliance/resolve", { caseId: parseInt(resolveForm.caseId), resolutionNotes: resolveForm.resolutionNotes, severity: resolveForm.severity }, "comp-resolve");
+    setResolveForm({ caseId: "", resolutionNotes: "", severity: "medium" });
+  };
+  const handlePolicyLink = async (e) => {
+    e.preventDefault();
+    await post("founder/compliance/policy-link", { caseId: parseInt(policyLinkForm.caseId), policyId: parseInt(policyLinkForm.policyId) }, "comp-link");
+    setPolicyLinkForm({ caseId: "", policyId: "" });
+  };
+
+  /* ── Comms handlers ──────────────────────────────────────────────── */
+  const handlePublishBulletin = async (e) => {
+    e.preventDefault();
+    await post("founder/comms/publish", bulletinForm, "comms-publish");
+    setBulletinForm({ title: "", body: "", audience: "admin" });
+  };
+  const handleRetractBulletin = (id) => {
+    if (!window.confirm("Retract this bulletin?")) return;
+    post("founder/comms/retract", { bulletinId: id }, `comms-retract-${id}`);
+  };
+
+  /* ── Archive handlers ────────────────────────────────────────────── */
+  const handleAddArchiveEntry = async (e) => {
+    e.preventDefault();
+    const tags = archiveForm.tags.split(",").map(t => t.trim()).filter(Boolean);
+    await post("founder/archive/add", { title: archiveForm.title, narrative: archiveForm.narrative, linkedEngines: archiveForm.linkedEngines, tags }, "archive-add");
+    setArchiveForm({ title: "", narrative: "", linkedEngines: [], tags: "" });
+  };
+  const handleTagArchiveEntry = async (e) => {
+    e.preventDefault();
+    const tags = archiveTagForm.tags.split(",").map(t => t.trim()).filter(Boolean);
+    await post("founder/archive/tag", { entryId: parseInt(archiveTagForm.entryId), tags }, "archive-tag");
+    setArchiveTagForm({ entryId: "", tags: "" });
+  };
+  const handleViewArchiveEntry = async (id) => {
+    try {
+      const data = await apiClient(`founder/archive/${id}`);
+      setArchiveDetail(data?.entry ?? null);
+    } catch (_) {}
+  };
+
+  /* ── Expansion handlers ──────────────────────────────────────────── */
+  const handleCreateExpPlan = async (e) => {
+    e.preventDefault();
+    await post("founder/expansion/create", { ...expForm, targetDate: expForm.targetDate || undefined }, "exp-create");
+    setExpForm({ region: "", initialPhase: "explore", notes: "", targetDate: "" });
+  };
+  const handleUpdateExpPlan = async (e) => {
+    e.preventDefault();
+    await post("founder/expansion/update", { planId: parseInt(expUpdateForm.planId), phase: expUpdateForm.phase, reason: expUpdateForm.reason }, "exp-update");
+    setExpUpdateForm({ planId: "", phase: "explore", reason: "" });
+  };
+  const handleLinkExpRegion = async (e) => {
+    e.preventDefault();
+    await post("founder/expansion/link-region", { planId: parseInt(expLinkForm.planId), regionId: parseInt(expLinkForm.regionId) }, "exp-link");
+    setExpLinkForm({ planId: "", regionId: "" });
+  };
 
   /* ── Youth handlers ─────────────────────────────────────────────── */
   const handleCreateYouth = async (e) => {
@@ -1298,6 +1408,536 @@ export default function FounderCommandCenter() {
             <SovInput placeholder="Leave blank to keep" value={mktUpdateForm.region} onChange={e => setMktUpdateForm({...mktUpdateForm, region: e.target.value})} />
           </div>
           <SovButton type="submit" disabled={!!processing || !mktUpdateForm.policyId}>{processing === "mkt-update" ? "Updating…" : "Update Policy"}</SovButton>
+        </form>
+
+        {/* ══════════════════════════════════════════════════════════════
+            XI. COMPLIANCE ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+        <SovLabel>XI — Compliance Engine</SovLabel>
+        <SovTitle>Institutional Compliance</SovTitle>
+        <SovSub>End-to-end case management across all engines. Every case is audit-logged with source, severity, and resolution trail.</SovSub>
+
+        {/* Compliance heat strip */}
+        {compCases && (() => {
+          const counts = { low: 0, medium: 0, high: 0, critical: 0 };
+          compCases.forEach(c => { if (c.status !== "resolved") counts[c.severity] = (counts[c.severity] || 0) + 1; });
+          const total = Object.values(counts).reduce((a, b) => a + b, 0);
+          return total > 0 ? (
+            <div style={{ display: "flex", gap: 16, marginBottom: 24, padding: "10px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {[["critical", "#C54444"], ["high", C.amber], ["medium", C.gold], ["low", C.muted]].map(([sev, col]) => counts[sev] > 0 && (
+                <div key={sev} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: col }} />
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: col }}>{counts[sev]} {sev}</span>
+                </div>
+              ))}
+              <span style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, marginLeft: "auto" }}>{total} open</span>
+            </div>
+          ) : null;
+        })()}
+
+        {/* Source filter */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+          {["all", "treasury", "documents", "marketplace", "youth", "property"].map(f => (
+            <button key={f} onClick={() => setCompFilter(f)}
+              style={{ background: "none", border: `1px solid ${compFilter === f ? C.gold : C.divider}`, color: compFilter === f ? C.gold : C.muted, fontFamily: "monospace", fontSize: 9, padding: "4px 10px", cursor: "pointer", letterSpacing: "0.1em" }}>
+              {f}
+            </button>
+          ))}
+        </div>
+
+        {/* Case table */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : (compCases ?? []).filter(c => compFilter === "all" || c.source === compFilter).length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 32 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "60px 100px 80px 80px 1fr 120px", gap: "0 10px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["ID", "Source", "Severity", "Status", "Summary", "Actions"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {(compCases ?? []).filter(c => compFilter === "all" || c.source === compFilter).map(c => {
+              const sevCol = c.severity === "critical" ? "#C54444" : c.severity === "high" ? C.amber : c.severity === "medium" ? C.gold : C.muted;
+              const stCol  = c.status === "resolved" ? "#5A9E6B" : c.status === "investigating" ? C.amber : C.white + "99";
+              return (
+                <div key={c.id} style={{ display: "grid", gridTemplateColumns: "60px 100px 80px 80px 1fr 120px", gap: "0 10px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "start" }}>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>#{c.id}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "99" }}>{c.source}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: sevCol }}>{c.severity}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: stCol }}>{c.status}</span>
+                  <div>
+                    <p style={{ fontSize: 11, color: C.white + "BB" }}>{c.summary}</p>
+                    {c.resolutionNotes && <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, marginTop: 2 }}>↳ {c.resolutionNotes.slice(0, 80)}</p>}
+                  </div>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                    {c.status !== "resolved" && (
+                      <button onClick={() => { setResolveForm(f => ({ ...f, caseId: String(c.id) })); }}
+                        style={{ background: "none", border: `1px solid ${C.gold}33`, color: C.gold, fontFamily: "monospace", fontSize: 8, padding: "3px 6px", cursor: "pointer" }}>
+                        Resolve
+                      </button>
+                    )}
+                    <button onClick={() => { setPolicyLinkForm(f => ({ ...f, caseId: String(c.id) })); }}
+                      style={{ background: "none", border: `1px solid ${C.muted}44`, color: C.muted, fontFamily: "monospace", fontSize: 8, padding: "3px 6px", cursor: "pointer" }}>
+                      Link
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 32 }}>No compliance cases{compFilter !== "all" ? ` for source: ${compFilter}` : ""}.</p>
+        )}
+
+        {/* Open case */}
+        <form onSubmit={handleOpenCase} style={{ display: "grid", gridTemplateColumns: "120px 120px 1fr auto", gap: 12, alignItems: "end", marginBottom: 16 }}>
+          <div>
+            <SovLabel>Source</SovLabel>
+            <SovSelect value={caseForm.source} onChange={e => setCaseForm({...caseForm, source: e.target.value})}>
+              {["treasury","documents","marketplace","youth","property"].map(s => <option key={s} value={s}>{s}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Severity</SovLabel>
+            <SovSelect value={caseForm.severity} onChange={e => setCaseForm({...caseForm, severity: e.target.value})}>
+              {["low","medium","high","critical"].map(s => <option key={s} value={s}>{s}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Summary</SovLabel>
+            <SovInput placeholder="Brief description of the compliance issue…" value={caseForm.summary} onChange={e => setCaseForm({...caseForm, summary: e.target.value})} required />
+          </div>
+          <SovButton type="submit" disabled={!!processing}>{processing === "comp-open" ? "Opening…" : "Open Case"}</SovButton>
+        </form>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 48px" }}>
+          <form onSubmit={handleResolveCase} style={{ display: "grid", gridTemplateColumns: "120px 100px 1fr auto", gap: 10, alignItems: "end" }}>
+            <div>
+              <SovLabel>Case to Resolve</SovLabel>
+              <SovSelect value={resolveForm.caseId} onChange={e => setResolveForm({...resolveForm, caseId: e.target.value})}>
+                <option value="">— Select —</option>
+                {(compCases ?? []).filter(c => c.status !== "resolved").map(c => <option key={c.id} value={c.id}>#{c.id} {c.source}</option>)}
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Final Severity</SovLabel>
+              <SovSelect value={resolveForm.severity} onChange={e => setResolveForm({...resolveForm, severity: e.target.value})}>
+                {["low","medium","high","critical"].map(s => <option key={s} value={s}>{s}</option>)}
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Resolution Notes</SovLabel>
+              <SovInput placeholder="How was this resolved…" value={resolveForm.resolutionNotes} onChange={e => setResolveForm({...resolveForm, resolutionNotes: e.target.value})} required />
+            </div>
+            <SovButton type="submit" disabled={!!processing || !resolveForm.caseId}>{processing === "comp-resolve" ? "Resolving…" : "Resolve"}</SovButton>
+          </form>
+          <form onSubmit={handlePolicyLink} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10, alignItems: "end" }}>
+            <div>
+              <SovLabel>Case</SovLabel>
+              <SovSelect value={policyLinkForm.caseId} onChange={e => setPolicyLinkForm({...policyLinkForm, caseId: e.target.value})}>
+                <option value="">— Select —</option>
+                {(compCases ?? []).map(c => <option key={c.id} value={c.id}>#{c.id} {c.source}</option>)}
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Link to Policy</SovLabel>
+              <SovSelect value={policyLinkForm.policyId} onChange={e => setPolicyLinkForm({...policyLinkForm, policyId: e.target.value})}>
+                <option value="">— Select —</option>
+                {(policies ?? []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </SovSelect>
+            </div>
+            <SovButton type="submit" disabled={!!processing || !policyLinkForm.caseId || !policyLinkForm.policyId}>Link</SovButton>
+          </form>
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════════
+            XII. INSTITUTIONAL COMMUNICATIONS ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+        <SovLabel>XII — Institutional Communications Engine</SovLabel>
+        <SovTitle>Bulletins & Channels</SovTitle>
+        <SovSub>Publish internal directives to HQ, Backoffice, Members, or all subsystems. Every bulletin is immutable once live — retraction is logged.</SovSub>
+
+        {/* Channel overview */}
+        {channels && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 1, marginBottom: 28 }}>
+            {channels.map(ch => (
+              <div key={ch.key} style={{ padding: "12px 14px", background: C.panel }}>
+                <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 4 }}>{ch.label}</p>
+                <p style={{ fontFamily: "monospace", fontSize: 16, color: ch.activeDirectives > 0 ? C.amber : C.muted + "55" }}>{ch.activeDirectives}</p>
+                <p style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>active directive{ch.activeDirectives !== 1 ? "s" : ""}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Bulletin list */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : (bulletins ?? []).length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 28 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 80px 70px 80px", gap: "0 12px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Title", "Audience", "Status", "Action"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {(bulletins ?? []).map(b => {
+              const sc = b.status === "live" ? "#5A9E6B" : b.status === "retracted" ? "#7A2222" : C.muted;
+              return (
+                <div key={b.id} style={{ display: "grid", gridTemplateColumns: "1fr 80px 70px 80px", gap: "0 12px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <div>
+                    <p style={{ fontSize: 12, color: C.white + "CC" }}>{b.title}</p>
+                    <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, marginTop: 2 }}>{b.body.slice(0, 70)}{b.body.length > 70 ? "…" : ""}</p>
+                  </div>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "88" }}>{b.audience}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: sc }}>{b.status}</span>
+                  <div>
+                    {b.status === "live" && (
+                      <button onClick={() => handleRetractBulletin(b.id)} disabled={!!processing}
+                        style={{ background: "none", border: "1px solid #7A2222", color: "#C54444", fontFamily: "monospace", fontSize: 8, padding: "3px 8px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Retract
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 28 }}>No bulletins issued.</p>
+        )}
+
+        {/* Publish bulletin */}
+        <form onSubmit={handlePublishBulletin} style={{ display: "grid", gridTemplateColumns: "1fr 2fr 100px auto", gap: 12, alignItems: "end" }}>
+          <div>
+            <SovLabel>Title</SovLabel>
+            <SovInput placeholder="Q3 Compliance Directive…" value={bulletinForm.title} onChange={e => setBulletinForm({...bulletinForm, title: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Body</SovLabel>
+            <SovInput placeholder="All HQ operators are directed to…" value={bulletinForm.body} onChange={e => setBulletinForm({...bulletinForm, body: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Audience</SovLabel>
+            <SovSelect value={bulletinForm.audience} onChange={e => setBulletinForm({...bulletinForm, audience: e.target.value})}>
+              {["admin","staff","members","all"].map(a => <option key={a} value={a}>{a}</option>)}
+            </SovSelect>
+          </div>
+          <SovButton type="submit" disabled={!!processing}>{processing === "comms-publish" ? "Publishing…" : "Publish Bulletin"}</SovButton>
+        </form>
+
+        {/* ══════════════════════════════════════════════════════════════
+            XIII. SOVEREIGN ANALYTICS ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+        <SovLabel>XIII — Sovereign Analytics Engine</SovLabel>
+        <SovTitle>Platform Intelligence</SovTitle>
+        <SovSub>High-level institutional signals. Data is live — no caching layer. Founder-only read.</SovSub>
+
+        {/* Alerts */}
+        {(analyticsAlerts ?? []).length > 0 && (
+          <div style={{ marginBottom: 24 }}>
+            {analyticsAlerts.map((a, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: a.severity === "high" ? "#C5444411" : a.severity === "medium" ? "#FFB00011" : "#D4AF3711", borderLeft: `2px solid ${a.severity === "high" ? "#C54444" : a.severity === "medium" ? C.amber : C.gold}`, marginBottom: 6 }}>
+                <span style={{ fontFamily: "monospace", fontSize: 9, color: a.severity === "high" ? "#C54444" : a.severity === "medium" ? C.amber : C.gold, textTransform: "uppercase", letterSpacing: "0.15em" }}>{a.type}</span>
+                <span style={{ fontSize: 11, color: C.white + "AA" }}>{a.message}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Overview grid */}
+        {analyticsOvr && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 1, marginBottom: 28 }}>
+            {[
+              ["Members", analyticsOvr.total_members, null],
+              ["New (30d)", analyticsOvr.new_members_30d, null],
+              ["Treasury In", fmt(analyticsOvr.treasury_inflow), "ok"],
+              ["Open Risk", analyticsOvr.open_risk_events, parseInt(analyticsOvr.open_risk_events) > 2 ? "alert" : null],
+              ["Compliance", analyticsOvr.open_compliance_cases, parseInt(analyticsOvr.open_compliance_cases) > 4 ? "alert" : null],
+              ["Documents", analyticsOvr.total_documents, null],
+              ["Active Youth Pgms", analyticsOvr.active_youth_programs, null],
+              ["Active Mkt Policies", analyticsOvr.active_mkt_policies, null],
+              ["Active Regions", analyticsOvr.active_regions, null],
+              ["Treasury Out", fmt(analyticsOvr.treasury_outflow), null],
+            ].map(([label, value, sig]) => (
+              <div key={label} style={{ padding: "12px 14px", background: C.panel }}>
+                <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4 }}>{label}</p>
+                <p style={{ fontFamily: "monospace", fontSize: 18, color: sig === "alert" ? C.amber : sig === "ok" ? "#5A9E6B" : C.white + "CC" }}>{value ?? "—"}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Trends table (simple — no charting library) */}
+        {(analyticsTrends ?? []).length > 0 && (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 28 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "80px 1fr 1fr 1fr 80px 80px", gap: "0 10px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Period", "Members+", "T/In", "T/Out", "Risk", "Docs"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.15em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {analyticsTrends.slice(-6).map((row, i) => (
+              <div key={i} style={{ display: "grid", gridTemplateColumns: "80px 1fr 1fr 1fr 80px 80px", gap: "0 10px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{row.period}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: C.white + "99" }}>{row.new_members}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: "#5A9E6B" }}>{fmt(row.treasury_inflow)}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: "#C54444" }}>{fmt(row.treasury_outflow)}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: parseInt(row.risk_events) > 0 ? C.amber : C.muted }}>{row.risk_events}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{row.documents}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Region comparison */}
+        {(analyticsReg ?? []).length > 0 && (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 28 }}>
+            <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              Region Comparison
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 60px 80px 80px 80px 80px", gap: "0 10px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Region", "Status", "Youth", "Prop. Rules", "Mkt", "Expan."].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.15em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {analyticsReg.map((r, i) => {
+              const sc = r.status === "active" ? "#5A9E6B" : r.status === "deactivated" ? "#7A2222" : C.muted;
+              return (
+                <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 60px 80px 80px 80px 80px", gap: "0 10px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+                  <span style={{ fontSize: 11, color: C.white + "BB" }}>{r.region}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 9, color: sc }}>{r.status}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{r.youth_programs}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{r.property_rules}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{r.marketplace_policies}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{r.expansion_plans}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════════
+            XIV. FOUNDER ARCHIVE ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+        <SovLabel>XIV — Founder Archive Engine</SovLabel>
+        <SovTitle>Institutional Memory</SovTitle>
+        <SovSub>Permanent record of founder decisions, rationale, and linked subsystem actions. The archive is append-only — entries cannot be deleted.</SovSub>
+
+        {/* Archive list */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : (archiveEntries ?? []).length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 28 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "100px 1fr 1fr 120px 80px", gap: "0 12px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Date", "Title", "Tags", "Engines", "View"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {(archiveEntries ?? []).map(e => {
+              let tags = [], engines = [];
+              try { tags = JSON.parse(e.tags); } catch (_) {}
+              try { engines = JSON.parse(e.linkedEngines); } catch (_) {}
+              return (
+                <div key={e.id} style={{ display: "grid", gridTemplateColumns: "100px 1fr 1fr 120px 80px", gap: "0 12px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <span style={{ fontFamily: "monospace", fontSize: 9, color: C.muted }}>{new Date(e.createdAt).toLocaleDateString("en-GB")}</span>
+                  <span style={{ fontSize: 12, color: C.white + "CC" }}>{e.title}</span>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                    {tags.map(t => (
+                      <span key={t} style={{ fontFamily: "monospace", fontSize: 8, color: C.gold, border: `1px solid ${C.gold}33`, padding: "1px 5px" }}>{t}</span>
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                    {engines.map(eng => (
+                      <span key={eng} style={{ fontFamily: "monospace", fontSize: 8, color: C.muted, border: `1px solid ${C.divider}`, padding: "1px 5px" }}>{eng}</span>
+                    ))}
+                  </div>
+                  <button onClick={() => handleViewArchiveEntry(e.id)}
+                    style={{ background: "none", border: `1px solid ${C.gold}33`, color: C.gold, fontFamily: "monospace", fontSize: 8, padding: "3px 8px", cursor: "pointer" }}>
+                    View
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 28 }}>No archive entries recorded.</p>
+        )}
+
+        {/* Archive detail panel */}
+        {archiveDetail && (
+          <div style={{ background: C.panel, padding: 20, marginBottom: 24, borderLeft: `2px solid ${C.gold}33` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <p style={{ fontFamily: "Georgia, serif", fontSize: 15, color: C.white }}>{archiveDetail.title}</p>
+              <button onClick={() => setArchiveDetail(null)}
+                style={{ background: "none", border: "none", color: C.muted, fontSize: 14, cursor: "pointer" }}>✕</button>
+            </div>
+            <p style={{ fontSize: 12, color: C.white + "99", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{archiveDetail.narrative}</p>
+            <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, marginTop: 12 }}>
+              {new Date(archiveDetail.createdAt).toLocaleString("en-GB")}
+            </p>
+          </div>
+        )}
+
+        {/* Add entry */}
+        <form onSubmit={handleAddArchiveEntry} style={{ marginBottom: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px", marginBottom: 12 }}>
+            <div>
+              <SovLabel>Entry Title</SovLabel>
+              <SovInput placeholder="Decision: Treasury Reserve Policy Q3…" value={archiveForm.title} onChange={e => setArchiveForm({...archiveForm, title: e.target.value})} required />
+            </div>
+            <div>
+              <SovLabel>Tags (comma-separated)</SovLabel>
+              <SovInput placeholder="Treasury, Policy, Region" value={archiveForm.tags} onChange={e => setArchiveForm({...archiveForm, tags: e.target.value})} />
+            </div>
+          </div>
+          <div style={{ marginBottom: 12 }}>
+            <SovLabel>Linked Engines</SovLabel>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {["Treasury", "Risk", "Settlement", "Policy", "R&D", "Regions", "Youth", "Property", "Marketplace", "Compliance", "Comms", "Expansion"].map(eng => (
+                <label key={eng} style={{ display: "flex", alignItems: "center", gap: 4, cursor: "pointer" }}>
+                  <input type="checkbox" checked={archiveForm.linkedEngines.includes(eng)}
+                    onChange={e => setArchiveForm(f => ({ ...f, linkedEngines: e.target.checked ? [...f.linkedEngines, eng] : f.linkedEngines.filter(x => x !== eng) }))}
+                    style={{ accentColor: C.gold }} />
+                  <span style={{ fontFamily: "monospace", fontSize: 9, color: C.muted }}>{eng}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div style={{ marginBottom: 12 }}>
+            <SovLabel>Narrative</SovLabel>
+            <textarea value={archiveForm.narrative} onChange={e => setArchiveForm({...archiveForm, narrative: e.target.value})} required
+              placeholder="The decision was taken because…&#10;&#10;Context: …&#10;Rationale: …&#10;Expected outcome: …"
+              style={{ width: "100%", minHeight: 100, background: "transparent", border: `1px solid ${C.divider}`, color: C.white, fontFamily: "monospace", fontSize: 11, padding: 10, resize: "vertical", boxSizing: "border-box" }} />
+          </div>
+          <SovButton type="submit" disabled={!!processing}>{processing === "archive-add" ? "Recording…" : "Record Decision"}</SovButton>
+        </form>
+
+        {/* Tag existing entry */}
+        <form onSubmit={handleTagArchiveEntry} style={{ display: "grid", gridTemplateColumns: "160px 1fr auto", gap: 12, alignItems: "end" }}>
+          <div>
+            <SovLabel>Entry to Tag</SovLabel>
+            <SovSelect value={archiveTagForm.entryId} onChange={e => setArchiveTagForm({...archiveTagForm, entryId: e.target.value})}>
+              <option value="">— Select —</option>
+              {(archiveEntries ?? []).map(e => <option key={e.id} value={e.id}>{e.title.slice(0, 40)}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Add Tags (comma-separated)</SovLabel>
+            <SovInput placeholder="Treasury, Landmark" value={archiveTagForm.tags} onChange={e => setArchiveTagForm({...archiveTagForm, tags: e.target.value})} required />
+          </div>
+          <SovButton type="submit" disabled={!!processing || !archiveTagForm.entryId}>Add Tags</SovButton>
+        </form>
+
+        {/* ══════════════════════════════════════════════════════════════
+            XV. GLOBAL EXPANSION ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+        <SovLabel>XV — Global Expansion Engine</SovLabel>
+        <SovTitle>Expansion Strategy</SovTitle>
+        <SovSub>Track and govern cross-region rollout strategy. Each plan moves through four sovereign phases: Explore → Prepare → Launch → Scale.</SovSub>
+
+        {/* Phase legend */}
+        <div style={{ display: "flex", gap: 20, marginBottom: 20 }}>
+          {[["explore", C.muted], ["prepare", C.gold + "88"], ["launch", C.amber], ["scale", "#5A9E6B"]].map(([phase, col]) => (
+            <div key={phase} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ width: 8, height: 2, background: col }} />
+              <span style={{ fontFamily: "monospace", fontSize: 9, color: col, textTransform: "uppercase", letterSpacing: "0.1em" }}>{phase}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Expansion plan table */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : (expansionPlans ?? []).length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 28 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 80px 120px 1fr", gap: "0 12px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Region", "Phase", "Target Date", "Notes"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {(expansionPlans ?? []).map(p => {
+              const phCol = p.phase === "scale" ? "#5A9E6B" : p.phase === "launch" ? C.amber : p.phase === "prepare" ? C.gold + "88" : C.muted;
+              return (
+                <div key={p.id} style={{ display: "grid", gridTemplateColumns: "1fr 80px 120px 1fr", gap: "0 12px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <span style={{ fontSize: 12, color: C.white + "CC" }}>{p.region}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: phCol }}>{p.phase}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>
+                    {p.targetDate ? new Date(p.targetDate).toLocaleDateString("en-GB") : "—"}
+                  </span>
+                  <span style={{ fontSize: 11, color: C.muted }}>{p.notes?.slice(0, 60) ?? "—"}</span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 28 }}>No expansion plans defined.</p>
+        )}
+
+        {/* Create plan */}
+        <form onSubmit={handleCreateExpPlan} style={{ display: "grid", gridTemplateColumns: "1fr 110px 1fr 130px auto", gap: 12, alignItems: "end", marginBottom: 16 }}>
+          <div>
+            <SovLabel>Region</SovLabel>
+            <SovInput placeholder="West Africa — Gambia" value={expForm.region} onChange={e => setExpForm({...expForm, region: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Initial Phase</SovLabel>
+            <SovSelect value={expForm.initialPhase} onChange={e => setExpForm({...expForm, initialPhase: e.target.value})}>
+              {["explore","prepare","launch","scale"].map(p => <option key={p} value={p}>{p}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Notes</SovLabel>
+            <SovInput placeholder="Pilot agreement in place, regulatory clearance pending…" value={expForm.notes} onChange={e => setExpForm({...expForm, notes: e.target.value})} />
+          </div>
+          <div>
+            <SovLabel>Target Date</SovLabel>
+            <SovInput type="date" value={expForm.targetDate} onChange={e => setExpForm({...expForm, targetDate: e.target.value})} />
+          </div>
+          <SovButton type="submit" disabled={!!processing}>{processing === "exp-create" ? "Creating…" : "Create Plan"}</SovButton>
+        </form>
+
+        {/* Advance / rollback phase */}
+        <form onSubmit={handleUpdateExpPlan} style={{ display: "grid", gridTemplateColumns: "160px 100px 1fr auto", gap: 12, alignItems: "end", marginBottom: 16 }}>
+          <div>
+            <SovLabel>Plan</SovLabel>
+            <SovSelect value={expUpdateForm.planId} onChange={e => setExpUpdateForm({...expUpdateForm, planId: e.target.value})}>
+              <option value="">— Select —</option>
+              {(expansionPlans ?? []).map(p => <option key={p.id} value={p.id}>{p.region} ({p.phase})</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Move to Phase</SovLabel>
+            <SovSelect value={expUpdateForm.phase} onChange={e => setExpUpdateForm({...expUpdateForm, phase: e.target.value})}>
+              {["explore","prepare","launch","scale"].map(p => <option key={p} value={p}>{p}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Reason</SovLabel>
+            <SovInput placeholder="Regulatory approval received…" value={expUpdateForm.reason} onChange={e => setExpUpdateForm({...expUpdateForm, reason: e.target.value})} required />
+          </div>
+          <SovButton type="submit" disabled={!!processing || !expUpdateForm.planId}>{processing === "exp-update" ? "Updating…" : "Update Phase"}</SovButton>
+        </form>
+
+        {/* Link to region */}
+        <form onSubmit={handleLinkExpRegion} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 12, alignItems: "end" }}>
+          <div>
+            <SovLabel>Expansion Plan</SovLabel>
+            <SovSelect value={expLinkForm.planId} onChange={e => setExpLinkForm({...expLinkForm, planId: e.target.value})}>
+              <option value="">— Select —</option>
+              {(expansionPlans ?? []).map(p => <option key={p.id} value={p.id}>{p.region}</option>)}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Bind to Region</SovLabel>
+            <SovSelect value={expLinkForm.regionId} onChange={e => setExpLinkForm({...expLinkForm, regionId: e.target.value})}>
+              <option value="">— Select —</option>
+              {(regions ?? []).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </SovSelect>
+          </div>
+          <SovButton type="submit" disabled={!!processing || !expLinkForm.planId || !expLinkForm.regionId}>Bind Region</SovButton>
         </form>
 
         {/* ── Institutional footer ───────────────────────────────────────── */}
