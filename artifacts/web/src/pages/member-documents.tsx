@@ -298,7 +298,7 @@ function StatusBadge({ status }: { status?: string }) {
   return <Badge variant="outline" className="text-muted-foreground">Not Submitted</Badge>
 }
 
-// ── Main HQ page ──────────────────────────────────────────────────────────────
+// ── Document Engine: Member Portal ───────────────────────────────────────────
 
 export default function MembersDocumentsPage() {
   const [activeType, setActiveType] = useState<DocTypeCfg | null>(null)
@@ -307,7 +307,7 @@ export default function MembersDocumentsPage() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["member-documents-summary"],
     queryFn: async () => {
-      const res = await fetch(`${base}api/documents/member/summary`, { credentials: "include" })
+      const res = await fetch(`${base}api/documents/engine/summary`, { credentials: "include" })
       if (!res.ok) throw new Error("Failed to fetch summary")
       return res.json() as Promise<{ summary: Record<string, any[]> }>
     },

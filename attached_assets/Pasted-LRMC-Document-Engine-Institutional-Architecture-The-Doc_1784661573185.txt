@@ -1,0 +1,229 @@
+LRMC Document Engine — Institutional Architecture
+The Document Engine is not part of HQ.
+It is a platform‑wide subsystem that serves:
+
+Members (submission + tracking)
+
+Staff (verification + processing)
+
+Admin (oversight + escalations)
+
+Executive (aggregate visibility)
+
+This is the correct institutional model.
+
+1. Subsystem Identity
+Name: Document Engine
+Location: Platform core (not HQ)
+Zones Served: Public → Members → Back Office → Admin → Executive
+
+Purpose:  
+A unified pipeline for all LRMC document types:
+
+Residency
+
+Host confirmation
+
+Rental agreement
+
+Tenant intake
+
+Property owner verification
+
+Employment verification
+
+Identity confirmation
+
+Marital status verification
+
+Birth record confirmation
+
+Criminal background check
+
+2. Subsystem Components (Already Built + To Be Unified)
+A. Member Side (Complete)
+You already have:
+
+MembersDocuments.jsx
+
+DocumentUploadPanel
+
+My Documents tab
+
+Status counters
+
+Submission forms
+
+Dynamic schema builder
+
+Summary grid
+
+Query key: ["member-documents-summary"]
+
+This is the Document Engine: Member Portal.
+
+B. Staff Side (Complete)
+You already have:
+
+BackofficeDocuments.jsx
+
+Verification tools
+
+Staff notes
+
+Tab‑filtered queues
+
+Intake + case integration
+
+requireStaff protection
+
+Audit logging
+
+This is the Document Engine: Staff Processing Layer.
+
+C. Admin Side (Complete)
+You already have:
+
+AdminDocuments.jsx
+
+Executive override panel
+
+Staff escalations
+
+Full document queue
+
+Compliance integration
+
+requireExecutive protection
+
+Audit logging
+
+This is the Document Engine: Oversight Layer.
+
+D. Executive Side (Complete)
+You already have:
+
+HQ → Admin Area → AdminDocuments
+
+HQ → Back Office → BackofficeDocuments
+
+HQ → Main → Document Engine visibility via Admin Area
+
+This is the Document Engine: Executive Visibility Layer.
+
+3. Subsystem Aggregator (Backend)
+You already have the core aggregator:
+
+File: hqAggregator.ts
+But institutionally, this belongs to the Document Engine, not HQ.
+
+Rename (Agent‑Ready):
+Code
+hqAggregator.ts → documentEngineAggregator.ts
+Route Prefix Change:
+Code
+/documents/hq/* → /documents/engine/*
+RBAC Correction (already applied elsewhere):
+Replace:
+
+Code
+requireAdmin
+with:
+
+Code
+requireStaff
+for:
+
+Pending queue
+
+Review queue
+
+Staff escalations
+
+This matches your institutional rule:
+
+Staff+ review documents.
+Admin/Founder oversee.
+Executive sees aggregate.
+
+4. Unified Document Engine Routes (Agent‑Ready)
+Member Routes
+Code
+GET /documents/engine/summary        → requireMember
+POST /documents/engine/:slug         → requireMember
+GET /documents/engine/:slug/:id      → requireMember
+Staff Routes
+Code
+GET /documents/engine/pending        → requireStaff
+POST /documents/engine/:slug/:id     → requireStaff (verify / reject / request info)
+Admin Routes
+Code
+GET /documents/engine/admin/all      → requireExecutive
+POST /documents/engine/admin/override → requireExecutive
+Executive Routes
+Code
+GET /documents/engine/aggregate      → requireExecutive
+5. Subsystem UI Integration (Agent‑Ready)
+Members Area
+Already done:
+
+/members/documents
+
+Uses Document Engine components
+
+Uses new query key
+
+Uses correct naming (“Document Engine”)
+
+Back Office
+Already done:
+
+/hq/backoffice/documents
+
+Staff verification tools
+
+Staff notes
+
+Tab filters
+
+Admin Area
+Already done:
+
+/hq/admin/documents
+
+Oversight + escalations
+
+Executive override panel
+
+HQ
+No direct Document Engine UI.
+HQ only links to Admin + Back Office.
+
+This preserves the institutional boundary.
+
+6. Subsystem Naming Correction (Agent‑Ready)
+Frontend Rename
+In all member pages:
+
+Code
+LRMC Document HQ → LRMC Document Engine
+Backend Rename
+In aggregator:
+
+Code
+HQ summary → Document Engine summary
+HQ pending → Document Engine pending
+Query Key Rename
+Code
+["hq-summary"] → ["member-documents-summary"]
+7. Subsystem Lifecycle (Institutional Model)
+Member → Staff → Admin → Executive
+Member submits
+
+Staff verifies
+
+Admin oversees
+
+Executive views aggregate
+
+This is the correct consortium workflow.

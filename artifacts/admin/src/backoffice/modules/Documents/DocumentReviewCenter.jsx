@@ -34,7 +34,7 @@ export default function DocumentReviewCenter() {
     try {
       setLoading(true);
       setError(null);
-      const data = await apiClient("admin/documents/hq/pending");
+      const data = await apiClient("documents/engine/pending");
       setPending(data.pending || []);
     } catch (err) {
       setError(err.message);
