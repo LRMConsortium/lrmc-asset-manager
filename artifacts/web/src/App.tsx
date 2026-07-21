@@ -36,6 +36,15 @@ import Tickets from '@/pages/tickets';
 import Settings from '@/pages/settings';
 import Assets from '@/pages/assets';
 import MembersDocumentsPage from '@/pages/member-documents';
+import MembersDashboard from '@/pages/members/MembersDashboard';
+import MembersResidency from '@/pages/members/MembersResidency';
+import MembersHousing from '@/pages/members/MembersHousing';
+import MembersMarketplace from '@/pages/members/MembersMarketplace';
+import MembersDocuments from '@/pages/members/MembersDocuments';
+import MembersProfile from '@/pages/members/MembersProfile';
+import PublicPortal from '@/pages/public/PublicPortal';
+import PublicMarketplacePreview from '@/pages/public/PublicMarketplacePreview';
+import PublicMembership from '@/pages/public/PublicMembership';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -94,6 +103,21 @@ function Router() {
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/assets" component={() => <ProtectedRoute component={Assets} />} />
       <Route path="/member/documents" component={() => <ProtectedRoute component={MembersDocumentsPage} />} />
+
+      {/* Public Portal — /public/* */}
+      <Route path="/public" component={PublicPortal} />
+      <Route path="/public/marketplace" component={PublicMarketplacePreview} />
+      <Route path="/public/membership" component={PublicMembership} />
+      <Route path="/public/about" component={About} />
+      <Route path="/public/contact" component={Contact} />
+
+      {/* Members Area — /members/* (requireMember: any authenticated user) */}
+      <Route path="/members" component={() => <ProtectedRoute component={MembersDashboard} />} />
+      <Route path="/members/residency" component={() => <ProtectedRoute component={MembersResidency} />} />
+      <Route path="/members/housing" component={() => <ProtectedRoute component={MembersHousing} />} />
+      <Route path="/members/marketplace" component={() => <ProtectedRoute component={MembersMarketplace} />} />
+      <Route path="/members/documents" component={() => <ProtectedRoute component={MembersDocuments} />} />
+      <Route path="/members/profile" component={() => <ProtectedRoute component={MembersProfile} />} />
 
       {/* Admin Only Routes */}
       <Route path="/prospecting" component={() => <ProtectedRoute component={Prospecting} adminOnly />} />

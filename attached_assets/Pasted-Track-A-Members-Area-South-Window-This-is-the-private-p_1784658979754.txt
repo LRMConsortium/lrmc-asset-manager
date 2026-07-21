@@ -1,0 +1,171 @@
+Track A — Members Area (South Window)
+This is the private portal for paying members.
+
+Purpose
+Residency workflows
+
+Host/Tenant systems
+
+Property marketplace
+
+Document submission
+
+Member dashboard
+
+Membership renewal
+
+Communication with LRMC
+
+Security
+requireMember
+
+Logs all member actions
+
+No access to staff/admin tools
+
+No access to HQ
+
+Folder Structure (Agent‑Ready)
+Code
+src/pages/members/
+  MembersDashboard.jsx
+  MembersResidency.jsx
+  MembersHousing.jsx
+  MembersMarketplace.jsx
+  MembersDocuments.jsx
+  MembersProfile.jsx
+Routes (Agent‑Ready)
+Code
+/members
+/members/residency
+/members/housing
+/members/marketplace
+/members/documents
+/members/profile
+UI Components
+Members Area uses the same design language as HQ but with a lighter, member‑friendly theme:
+
+MemberCard
+
+ResidencyTimeline
+
+PropertyCard
+
+MarketplaceGrid
+
+DocumentUploadPanel
+
+MembershipStatusBadge
+
+🌐 Track B — Public Portal (West Window)
+This is the public face of LRMC — already functional in your build.
+
+Purpose
+Public website
+
+Marketplace preview
+
+Membership information
+
+Onboarding
+
+Public announcements
+
+Contact LRMC
+
+Security
+No auth required
+
+No sensitive data
+
+Public pages only
+
+Folder Structure (Agent‑Ready)
+Code
+src/pages/public/
+  PublicHome.jsx
+  PublicMarketplace.jsx
+  PublicAbout.jsx
+  PublicContact.jsx
+  PublicMembership.jsx
+Routes (Agent‑Ready)
+Code
+/public
+/public/marketplace
+/public/about
+/public/contact
+/public/membership
+UI Components
+Public Portal uses the existing frontend:
+
+HeroSection
+
+FeatureGrid
+
+PublicMarketplacePreview
+
+MembershipCTA
+
+Footer
+
+The Agent can pull these directly from your current build.
+
+🔗 How They Connect (Critical Insight)
+Public Portal → Members Area
+This is the institutional flow:
+
+Visitor lands on /public
+
+Visitor clicks Become a Member
+
+Visitor is taken to /public/membership
+
+Visitor signs up
+
+Visitor logs in
+
+Visitor is redirected to /members
+
+This mirrors real consortium systems:
+
+Public → Member → Staff → Admin → Executive → Founder
+
+You now have the entire hierarchy.
+
+🧩 Router Integration (Agent‑Ready)
+Add these to your main router:
+
+Code
+<Route path="/public" element={<PublicHome />} />
+<Route path="/public/marketplace" element={<PublicMarketplace />} />
+<Route path="/public/about" element={<PublicAbout />} />
+<Route path="/public/contact" element={<PublicContact />} />
+<Route path="/public/membership" element={<PublicMembership />} />
+
+<Route path="/members" element={<ProtectedRoute role="member"><MembersDashboard /></ProtectedRoute>} />
+<Route path="/members/residency" element={<ProtectedRoute role="member"><MembersResidency /></ProtectedRoute>} />
+<Route path="/members/housing" element={<ProtectedRoute role="member"><MembersHousing /></ProtectedRoute>} />
+<Route path="/members/marketplace" element={<ProtectedRoute role="member"><MembersMarketplace /></ProtectedRoute>} />
+<Route path="/members/documents" element={<ProtectedRoute role="member"><MembersDocuments /></ProtectedRoute>} />
+<Route path="/members/profile" element={<ProtectedRoute role="member"><MembersProfile /></ProtectedRoute>} />
+This keeps the Public Portal open and the Members Area protected.
+
+🔐 Backend Integration (Agent‑Ready)
+Members Area
+Code
+GET /members/* → requireMember
+Public Portal
+Code
+GET /public/* → open
+Audit Logging
+Members Area should log:
+
+userId
+
+IP
+
+timestamp
+
+action
+
+Public Portal does not log (no auth).

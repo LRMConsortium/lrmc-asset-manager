@@ -80,24 +80,30 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: Home },
-    { href: "/member/documents", label: "My Documents", icon: ClipboardList },
     { href: "/memberships", label: "Memberships", icon: Users },
-    { href: "/properties", label: "Properties", icon: Building2 },
+    // Members Portal
+    { href: "/members", label: "Members Portal", icon: ShieldCheck, section: "Members Area" },
+    { href: "/members/residency", label: "My Residency", icon: Home },
+    { href: "/members/housing", label: "Housing", icon: Building2 },
+    { href: "/members/marketplace", label: "Marketplace", icon: Store },
+    { href: "/members/documents", label: "My Documents", icon: ClipboardList },
+    { href: "/members/profile", label: "My Profile", icon: Settings },
+    // Services
+    { href: "/properties", label: "Properties", icon: Building2, section: "Services" },
     { href: "/land", label: "Land Registry", icon: Map },
     { href: "/construction", label: "Construction", icon: Home },
     { href: "/mobility", label: "Ususu Mobility", icon: Car },
-    { href: "/marketplace", label: "Marketplace", icon: Store },
     { href: "/assets", label: "Asset Manager", icon: Package },
     { href: "/youth-employment", label: "Youth Placement", icon: GraduationCap },
     ...(isAdmin ? [
-      { href: "/prospecting", label: "Prospecting", icon: Users },
+      { href: "/prospecting", label: "Prospecting", icon: Users, section: "Admin" },
       { href: "/treasury", label: "Treasury", icon: Landmark },
       { href: "/risk", label: "Risk Management", icon: AlertTriangle },
       { href: "/settlements", label: "Settlements", icon: FileText },
     ] : []),
-    { href: "/messages", label: "Messages", icon: MessageSquare },
+    { href: "/messages", label: "Messages", icon: MessageSquare, section: "Communication" },
     { href: "/tickets", label: "Tickets", icon: Ticket },
-    { href: "/settings", label: "Settings", icon: Settings },
+    { href: "/settings", label: "Account Settings", icon: Settings },
   ]
 
   return (
@@ -128,9 +134,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1 scrollbar-none">
+        <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-none">
           {navItems.map((item) => (
-            <NavItem key={item.href} {...item} onClick={() => setSidebarOpen(false)} />
+            <div key={item.href}>
+              {'section' in item && item.section && (
+                <p className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 select-none">
+                  {item.section}
+                </p>
+              )}
+              <NavItem {...item} onClick={() => setSidebarOpen(false)} />
+            </div>
           ))}
         </nav>
 
