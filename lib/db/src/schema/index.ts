@@ -13,3 +13,4 @@ export * from "./treasury";
 export * from "./internal";
 export * from "./settings";
 export * from "./rbac";
+export * from "./founder";

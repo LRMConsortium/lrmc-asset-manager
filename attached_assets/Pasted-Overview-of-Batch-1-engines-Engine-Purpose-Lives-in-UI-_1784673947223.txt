@@ -1,0 +1,136 @@
+Overview of Batch 1 engines
+Engine	Purpose	Lives in UI	Protected by
+Policy Engine	Rules, regulations, directives, enforcement	FCC (Founder only)	requireFounder
+R&D Engine	New products, experiments, internal innovation	FCC (Founder only)	requireFounder
+Region Expansion	Countries/regions, rollout, regional settings	FCC (Founder only)	requireFounder
+
+
+All three are only reachable from FCC, and FCC is only reachable from the gold ⬡ crest on the Admin Dashboard when you’re logged in as Founder.
+
+1. Policy Engine
+Backend (api-server):
+
+src/founder/policyEngine.ts
+
+GET /founder/policy → list all active policies
+
+POST /founder/policy/create → create new policy
+
+POST /founder/policy/enforce → push policy down to HQ/Admin/Backoffice
+
+POST /founder/policy/revoke → revoke policy
+
+All routes:
+
+requireFounder
+
+Audit log: userId, role, ip, timestamp, policyId, action, scope
+
+Frontend (FCC page):
+
+Inside /hq/founder, add a Policy section:
+
+Table of policies (name, scope: “members”, “staff”, “treasury”, “documents”, etc.)
+
+Buttons: Create, Enforce, Revoke
+
+No public or admin access—only visible in FCC.
+
+2. R&D Engine
+Backend:
+
+src/founder/rdEngine.ts
+
+GET /founder/rd/projects → list R&D projects
+
+POST /founder/rd/projects/create → create new project (e.g. “Youth Employment Engine v1”)
+
+POST /founder/rd/projects/status → update status (idea, prototype, pilot, production)
+
+GET /founder/rd/roadmap → high-level roadmap
+
+All routes:
+
+requireFounder
+
+Audit log: projectId, status, action, scope
+
+Frontend (FCC page):
+
+Add an R&D panel:
+
+Roadmap timeline
+
+Project list with status chips (Idea / Prototype / Pilot / Live)
+
+Simple “Create project” form (title, description, target subsystem: “Marketplace”, “Property Registry”, etc.)
+
+This is where you formally “birth” new engines before they become live modules.
+
+3. Region Expansion Engine
+Backend:
+
+src/founder/regionEngine.ts
+
+GET /founder/regions → list regions (e.g. “EU”, “US”, “Gambia”, “Sierra Leone”)
+
+POST /founder/regions/add → add region
+
+POST /founder/regions/config → set region settings (treasury limits, compliance level, data residency)
+
+POST /founder/regions/deactivate → deactivate region
+
+All routes:
+
+requireFounder
+
+Audit log: regionId, action, settingsBefore, settingsAfter
+
+Frontend (FCC page):
+
+Add a Regions section:
+
+Region cards with:
+
+Status (Active / Planned / Deactivated)
+
+Treasury allocation
+
+Compliance level
+
+Data residency
+
+Forms to:
+
+Add region
+
+Adjust settings
+
+Deactivate region
+
+How you actually reach these private engines
+Log in as Founder in the admin app.
+
+Go to AdminDashboard (HQ is already private and behind Admin).
+
+Look at the bottom-right corner for the gold ⬡ FCC crest.
+
+Click the crest → you enter FCC (/hq/founder).
+
+Inside FCC, you’ll see sections for:
+
+Treasury Master
+
+RBAC Master
+
+Compliance
+
+System Health
+
+Policy
+
+R&D
+
+Regions
+
+No public routes, no public nav, no member/staff/admin visibility—only you, as Founder, can see and use these.

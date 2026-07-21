@@ -177,6 +177,9 @@ export default function FounderCommandCenter() {
   const [risk,        setRisk]        = useState(null);
   const [settlements, setSettlements] = useState(null);
   const [ledger,      setLedger]      = useState(null);
+  const [policies,    setPolicies]    = useState(null);
+  const [rdRoadmap,   setRdRoadmap]   = useState(null);
+  const [regions,     setRegions]     = useState(null);
   const [loading,     setLoading]     = useState(true);
   const [processing,  setProcessing]  = useState(null);
   const [feedback,    setFeedback]    = useState(null);
@@ -184,19 +187,33 @@ export default function FounderCommandCenter() {
   const [alloc, setAlloc] = useState({ sourceType: "usd_reserve", destType: "gmd_operational", amountCents: "", description: "" });
   const [adj,   setAdj]   = useState({ accountType: "usd_reserve", amountCents: "", description: "", direction: "credit" });
 
+  // Policy form
+  const [policyForm, setPolicyForm] = useState({ name: "", scope: "members", content: "" });
+  // R&D form
+  const [rdForm, setRdForm] = useState({ title: "", description: "", targetSubsystem: "", status: "idea" });
+  // Region forms
+  const [regionForm,   setRegionForm]   = useState({ name: "", code: "", treasuryLimitCents: "", complianceLevel: "standard", dataResidency: "shared" });
+  const [configForm,   setConfigForm]   = useState({ regionId: "", complianceLevel: "", dataResidency: "", treasuryLimitCents: "" });
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, r, s, l] = await Promise.all([
+      const [t, r, s, l, pol, rd, reg] = await Promise.all([
         apiClient("treasury/overview"),
         apiClient("treasury/risk/events"),
         apiClient("treasury/settlements"),
         apiClient("treasury/ledger?limit=50"),
+        apiClient("founder/policy"),
+        apiClient("founder/rd/roadmap"),
+        apiClient("founder/regions"),
       ]);
       setTreasury(t);
       setRisk(r);
       setSettlements(s);
       setLedger(l);
+      setPolicies(pol?.policies ?? []);
+      setRdRoadmap(rd);
+      setRegions(reg?.regions ?? []);
     } catch { /* sections render their own empty state */ }
     finally { setLoading(false); }
   }, []);
@@ -243,6 +260,52 @@ export default function FounderCommandCenter() {
     if (!window.confirm("Initiate batch settlement across all pending obligations?")) return;
     await post("treasury/settle/batch", null, "batch-settle");
   };
+
+  const handleCreatePolicy = async (e) => {
+    e.preventDefault();
+    await post("founder/policy/create", policyForm, "policy-create");
+    setPolicyForm({ name: "", scope: "members", content: "" });
+  };
+  const handleEnforcePolicy = (id) => post("founder/policy/enforce", { policyId: id }, `policy-enforce-${id}`);
+  const handleRevokePolicy  = (id) => {
+    if (!window.confirm("Revoke this policy?")) return;
+    post("founder/policy/revoke", { policyId: id }, `policy-revoke-${id}`);
+  };
+
+  const handleCreateRd = async (e) => {
+    e.preventDefault();
+    await post("founder/rd/projects/create", {
+      ...rdForm,
+      targetSubsystem: rdForm.targetSubsystem || "General",
+    }, "rd-create");
+    setRdForm({ title: "", description: "", targetSubsystem: "", status: "idea" });
+  };
+  const handleRdStatus = (projectId, status) =>
+    post("founder/rd/projects/status", { projectId, status }, `rd-status-${projectId}`);
+
+  const handleAddRegion = async (e) => {
+    e.preventDefault();
+    await post("founder/regions/add", {
+      ...regionForm,
+      treasuryLimitCents: Math.round(parseFloat(regionForm.treasuryLimitCents || "0") * 100),
+    }, "region-add");
+    setRegionForm({ name: "", code: "", treasuryLimitCents: "", complianceLevel: "standard", dataResidency: "shared" });
+  };
+  const handleConfigRegion = async (e) => {
+    e.preventDefault();
+    const payload = { regionId: parseInt(configForm.regionId) };
+    if (configForm.complianceLevel)    payload.complianceLevel    = configForm.complianceLevel;
+    if (configForm.dataResidency)      payload.dataResidency      = configForm.dataResidency;
+    if (configForm.treasuryLimitCents) payload.treasuryLimitCents = Math.round(parseFloat(configForm.treasuryLimitCents) * 100);
+    await post("founder/regions/config", payload, "region-config");
+    setConfigForm({ regionId: "", complianceLevel: "", dataResidency: "", treasuryLimitCents: "" });
+  };
+  const handleDeactivateRegion = (id) => {
+    if (!window.confirm("Deactivate this region?")) return;
+    post("founder/regions/deactivate", { regionId: id }, `region-deactivate-${id}`);
+  };
+  const handleActivateRegion = (id) =>
+    post("founder/regions/activate", { regionId: id }, `region-activate-${id}`);
 
   const reservePct    = treasury ? ((treasury.reserveRatio ?? 0) * 100).toFixed(1) : null;
   const openRisk      = risk?.aggregate?.open ?? 0;
@@ -491,20 +554,305 @@ export default function FounderCommandCenter() {
           </div>
         </div>
 
-        {/* RBAC / Region / Compliance / System — stubs */}
+        {/* System stubs — remaining */}
         <div style={{ marginTop: 40, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 48px" }}>
           {[
-            { label: "RBAC Matrix", status: "Managed via API · Editor forthcoming" },
-            { label: "Region Management", status: "5 active regions · Editor forthcoming" },
-            { label: "Compliance Enforcement", status: "Policy engine operational" },
             { label: "System Overrides", status: "No active overrides" },
+            { label: "Audit Logging",    status: "All actions logged · see § VII below" },
           ].map(({ label, status }) => (
             <DataRow key={label} label={label} value={status} />
           ))}
         </div>
 
         {/* ══════════════════════════════════════════════════════════════
-            III. INSTITUTIONAL LOGS
+            IV. POLICY ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+
+        <SovLabel>IV — Policy Engine</SovLabel>
+        <SovTitle>Institutional Policy</SovTitle>
+        <SovSub>Create, enforce, and revoke policies across all LRMC subsystems. Enforced policies cascade to HQ → Admin → Backoffice → Members.</SovSub>
+
+        {/* Policy list */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : policies?.length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 32 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 90px 90px 110px", gap: "0 16px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Policy Name", "Scope", "Status", "Actions"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {policies.map(pol => {
+              const statusColor = pol.status === "active" ? "#5A9E6B" : pol.status === "revoked" ? "#7A2222" : C.muted;
+              return (
+                <div key={pol.id} style={{ display: "grid", gridTemplateColumns: "1fr 90px 90px 110px", gap: "0 16px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <span style={{ fontSize: 12, color: C.white + "CC" }}>{pol.name}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "88" }}>{pol.scope}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: statusColor }}>{pol.status}</span>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {pol.status !== "active" && pol.status !== "revoked" && (
+                      <button onClick={() => handleEnforcePolicy(pol.id)} disabled={!!processing}
+                        style={{ background: "none", border: `1px solid ${C.gold}44`, color: C.gold, fontFamily: "monospace", fontSize: 9, padding: "3px 8px", cursor: "pointer", letterSpacing: "0.1em", opacity: processing ? 0.4 : 1 }}>
+                        Enforce
+                      </button>
+                    )}
+                    {pol.status === "active" && (
+                      <button onClick={() => handleRevokePolicy(pol.id)} disabled={!!processing}
+                        style={{ background: "none", border: "1px solid #7A2222", color: "#C54444", fontFamily: "monospace", fontSize: 9, padding: "3px 8px", cursor: "pointer", letterSpacing: "0.1em", opacity: processing ? 0.4 : 1 }}>
+                        Revoke
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 32 }}>No policies yet.</p>
+        )}
+
+        {/* Create policy form */}
+        <form onSubmit={handleCreatePolicy} style={{ display: "grid", gridTemplateColumns: "1fr 120px 1fr auto", gap: 12, alignItems: "end" }}>
+          <div>
+            <SovLabel>Policy Name</SovLabel>
+            <SovInput placeholder="Rent arrears enforcement…" value={policyForm.name} onChange={e => setPolicyForm({...policyForm, name: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Scope</SovLabel>
+            <SovSelect value={policyForm.scope} onChange={e => setPolicyForm({...policyForm, scope: e.target.value})}>
+              <option value="members">Members</option>
+              <option value="staff">Staff</option>
+              <option value="treasury">Treasury</option>
+              <option value="documents">Documents</option>
+              <option value="regions">Regions</option>
+              <option value="system">System</option>
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Directive</SovLabel>
+            <SovInput placeholder="All members must submit KYC within 30 days…" value={policyForm.content} onChange={e => setPolicyForm({...policyForm, content: e.target.value})} required />
+          </div>
+          <SovButton type="submit" disabled={!!processing}>
+            {processing === "policy-create" ? "Creating…" : "Create Policy"}
+          </SovButton>
+        </form>
+
+        {/* ══════════════════════════════════════════════════════════════
+            V. R&D ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+
+        <SovLabel>V — R&D Engine</SovLabel>
+        <SovTitle>Innovation Pipeline</SovTitle>
+        <SovSub>Formally birth new engines before they become live modules. Advance projects through Idea → Prototype → Pilot → Production.</SovSub>
+
+        {/* Pipeline columns */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 24, marginBottom: 32 }}>
+            {["idea", "prototype", "pilot", "production"].map(stage => {
+              const stageColor = { idea: C.muted, prototype: C.gold + "99", pilot: C.amber, production: "#5A9E6B" }[stage];
+              const projects = rdRoadmap?.pipeline?.[stage] ?? [];
+              return (
+                <div key={stage}>
+                  <p style={{ fontFamily: "monospace", fontSize: 9, color: stageColor, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 12, borderBottom: `1px solid ${stageColor}44`, paddingBottom: 6 }}>
+                    {stage} · {projects.length}
+                  </p>
+                  {projects.length === 0 ? (
+                    <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted + "66" }}>—</p>
+                  ) : projects.map(p => (
+                    <div key={p.id} style={{ marginBottom: 12 }}>
+                      <p style={{ fontSize: 12, color: C.white + "CC", marginBottom: 2 }}>{p.title}</p>
+                      <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, marginBottom: 6 }}>{p.targetSubsystem}</p>
+                      {stage !== "production" && (
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          {["prototype","pilot","production"]
+                            .filter(s => s !== stage)
+                            .map(s => (
+                              <button key={s} onClick={() => handleRdStatus(p.id, s)} disabled={!!processing}
+                                style={{ background: "none", border: `1px solid ${C.gold}33`, color: C.gold + "88", fontFamily: "monospace", fontSize: 8, padding: "2px 6px", cursor: "pointer", letterSpacing: "0.08em", opacity: processing ? 0.4 : 1 }}>
+                                → {s}
+                              </button>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Create R&D project */}
+        <form onSubmit={handleCreateRd} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 110px auto", gap: 12, alignItems: "end" }}>
+          <div>
+            <SovLabel>Project Title</SovLabel>
+            <SovInput placeholder="Youth Employment Engine v1…" value={rdForm.title} onChange={e => setRdForm({...rdForm, title: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Description</SovLabel>
+            <SovInput placeholder="Connects youth to local employers…" value={rdForm.description} onChange={e => setRdForm({...rdForm, description: e.target.value})} required />
+          </div>
+          <div>
+            <SovLabel>Target Subsystem</SovLabel>
+            <SovSelect value={rdForm.targetSubsystem} onChange={e => setRdForm({...rdForm, targetSubsystem: e.target.value})}>
+              <option value="">— Select —</option>
+              {["Marketplace","Property Registry","Treasury","Mobility","Construction","Youth Employment","Documents","Compliance","Platform"].map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </SovSelect>
+          </div>
+          <div>
+            <SovLabel>Stage</SovLabel>
+            <SovSelect value={rdForm.status} onChange={e => setRdForm({...rdForm, status: e.target.value})}>
+              <option value="idea">Idea</option>
+              <option value="prototype">Prototype</option>
+              <option value="pilot">Pilot</option>
+            </SovSelect>
+          </div>
+          <SovButton type="submit" disabled={!!processing}>
+            {processing === "rd-create" ? "Birthing…" : "Birth Project"}
+          </SovButton>
+        </form>
+
+        {/* ══════════════════════════════════════════════════════════════
+            VI. REGION EXPANSION ENGINE
+        ══════════════════════════════════════════════════════════════ */}
+        <SovDivider />
+
+        <SovLabel>VI — Region Expansion Engine</SovLabel>
+        <SovTitle>Geographic Sovereignty</SovTitle>
+        <SovSub>Control where LRMC operates. Set treasury limits, compliance levels, and data residency per jurisdiction.</SovSub>
+
+        {/* Region list */}
+        {loading ? (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted }}>Loading…</p>
+        ) : regions?.length > 0 ? (
+          <div style={{ borderTop: `1px solid ${C.divider}`, marginBottom: 32 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "60px 1fr 80px 100px 90px 120px", gap: "0 16px", padding: "8px 0", borderBottom: `1px solid ${C.divider}` }}>
+              {["Code", "Name", "Status", "Compliance", "Residency", "Actions"].map(h => (
+                <span key={h} style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.18em", textTransform: "uppercase" }}>{h}</span>
+              ))}
+            </div>
+            {regions.map(reg => {
+              const statusColor = reg.status === "active" ? "#5A9E6B" : reg.status === "deactivated" ? "#7A2222" : C.muted;
+              return (
+                <div key={reg.id} style={{ display: "grid", gridTemplateColumns: "60px 1fr 80px 100px 90px 120px", gap: "0 16px", padding: "10px 0", borderBottom: `1px solid ${C.divider}`, alignItems: "center" }}>
+                  <span style={{ fontFamily: "monospace", fontSize: 11, color: C.gold + "99" }}>{reg.code}</span>
+                  <span style={{ fontSize: 12, color: C.white + "CC" }}>{reg.name}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: statusColor }}>{reg.status}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{reg.complianceLevel}</span>
+                  <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{reg.dataResidency}</span>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {reg.status !== "active" && (
+                      <button onClick={() => handleActivateRegion(reg.id)} disabled={!!processing}
+                        style={{ background: "none", border: `1px solid ${C.gold}44`, color: C.gold, fontFamily: "monospace", fontSize: 8, padding: "3px 8px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Activate
+                      </button>
+                    )}
+                    {reg.status === "active" && (
+                      <button onClick={() => handleDeactivateRegion(reg.id)} disabled={!!processing}
+                        style={{ background: "none", border: "1px solid #7A2222", color: "#C54444", fontFamily: "monospace", fontSize: 8, padding: "3px 8px", cursor: "pointer", opacity: processing ? 0.4 : 1 }}>
+                        Deactivate
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ fontFamily: "monospace", fontSize: 11, color: C.muted, marginBottom: 32 }}>No regions registered yet.</p>
+        )}
+
+        {/* Add region */}
+        <div style={{ marginBottom: 24 }}>
+          <p style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "88", letterSpacing: "0.15em", textTransform: "uppercase", borderBottom: `1px solid ${C.divider}`, paddingBottom: 8, marginBottom: 16 }}>
+            Register New Region
+          </p>
+          <form onSubmit={handleAddRegion} style={{ display: "grid", gridTemplateColumns: "1fr 70px 1fr 120px 100px auto", gap: 12, alignItems: "end" }}>
+            <div>
+              <SovLabel>Name</SovLabel>
+              <SovInput placeholder="Gambia" value={regionForm.name} onChange={e => setRegionForm({...regionForm, name: e.target.value})} required />
+            </div>
+            <div>
+              <SovLabel>Code</SovLabel>
+              <SovInput placeholder="GM" value={regionForm.code} onChange={e => setRegionForm({...regionForm, code: e.target.value.toUpperCase()})} required />
+            </div>
+            <div>
+              <SovLabel>Treasury Limit</SovLabel>
+              <SovInput type="number" min="0" step="0.01" placeholder="0.00" value={regionForm.treasuryLimitCents} onChange={e => setRegionForm({...regionForm, treasuryLimitCents: e.target.value})} />
+            </div>
+            <div>
+              <SovLabel>Compliance</SovLabel>
+              <SovSelect value={regionForm.complianceLevel} onChange={e => setRegionForm({...regionForm, complianceLevel: e.target.value})}>
+                <option value="minimal">Minimal</option>
+                <option value="standard">Standard</option>
+                <option value="enhanced">Enhanced</option>
+                <option value="strict">Strict</option>
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Residency</SovLabel>
+              <SovSelect value={regionForm.dataResidency} onChange={e => setRegionForm({...regionForm, dataResidency: e.target.value})}>
+                <option value="shared">Shared</option>
+                <option value="local">Local</option>
+                <option value="sovereign">Sovereign</option>
+              </SovSelect>
+            </div>
+            <SovButton type="submit" disabled={!!processing}>
+              {processing === "region-add" ? "Adding…" : "Add Region"}
+            </SovButton>
+          </form>
+        </div>
+
+        {/* Configure region */}
+        <div>
+          <p style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "88", letterSpacing: "0.15em", textTransform: "uppercase", borderBottom: `1px solid ${C.divider}`, paddingBottom: 8, marginBottom: 16 }}>
+            Adjust Region Settings
+          </p>
+          <form onSubmit={handleConfigRegion} style={{ display: "grid", gridTemplateColumns: "140px 1fr 120px 100px auto", gap: 12, alignItems: "end" }}>
+            <div>
+              <SovLabel>Region</SovLabel>
+              <SovSelect value={configForm.regionId} onChange={e => setConfigForm({...configForm, regionId: e.target.value})}>
+                <option value="">— Select —</option>
+                {(regions ?? []).map(r => <option key={r.id} value={r.id}>{r.code} — {r.name}</option>)}
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Treasury Limit Override</SovLabel>
+              <SovInput type="number" min="0" step="0.01" placeholder="Leave blank to keep" value={configForm.treasuryLimitCents} onChange={e => setConfigForm({...configForm, treasuryLimitCents: e.target.value})} />
+            </div>
+            <div>
+              <SovLabel>Compliance</SovLabel>
+              <SovSelect value={configForm.complianceLevel} onChange={e => setConfigForm({...configForm, complianceLevel: e.target.value})}>
+                <option value="">— Unchanged —</option>
+                <option value="minimal">Minimal</option>
+                <option value="standard">Standard</option>
+                <option value="enhanced">Enhanced</option>
+                <option value="strict">Strict</option>
+              </SovSelect>
+            </div>
+            <div>
+              <SovLabel>Residency</SovLabel>
+              <SovSelect value={configForm.dataResidency} onChange={e => setConfigForm({...configForm, dataResidency: e.target.value})}>
+                <option value="">— Unchanged —</option>
+                <option value="shared">Shared</option>
+                <option value="local">Local</option>
+                <option value="sovereign">Sovereign</option>
+              </SovSelect>
+            </div>
+            <SovButton type="submit" disabled={!!processing || !configForm.regionId}>
+              {processing === "region-config" ? "Updating…" : "Apply Settings"}
+            </SovButton>
+          </form>
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════════
+            VII. INSTITUTIONAL LOGS
         ══════════════════════════════════════════════════════════════ */}
         <SovDivider />
         <div style={{ marginTop: 8 }}>
