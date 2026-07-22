@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { apiClient } from "../../shared/utils/apiClient";
+import { useAuth } from "../../context/AuthContext";
 
 export default function HQLogin() {
   const navigate = useNavigate();
+  const { reload } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,6 +21,7 @@ export default function HQLogin() {
       const role = data.role;
 
       if (["founder", "admin", "executive", "hq", "staff"].includes(role)) {
+        await reload();
         navigate("/hq/main");
       } else {
         setError("Unauthorized: HQ access only.");
