@@ -12,7 +12,7 @@ export default function ProtectedRoute({ children, allow }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/hq/login" replace />;
   }
 
   const allowedRoles = Array.isArray(allow) ? allow : [allow];
