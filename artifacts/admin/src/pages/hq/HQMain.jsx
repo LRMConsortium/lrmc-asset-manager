@@ -93,7 +93,7 @@ export default function HQMain() {
 
         <div className="flex items-center gap-4">
           <span className="px-3 py-1 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-400 text-xs font-semibold uppercase tracking-wide">
-            {role === "founder" ? "Founder" : "Executive"}
+            {role === "founder" ? "Founder" : role === "executive" ? "Executive" : role === "hq" ? "Headquarters" : role === "staff" ? "Staff" : "Admin"}
           </span>
           {user?.fullName && (
             <span className="text-gray-400 text-sm hidden md:block">{user.fullName}</span>

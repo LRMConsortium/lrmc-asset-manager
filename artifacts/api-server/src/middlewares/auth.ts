@@ -23,7 +23,7 @@ async function isSessionStillValid(req: Parameters<RequestHandler>[0]) {
   // expire.  The session is already saved by express-session after the
   // response, so mutating req.session here is sufficient.
   if (user.role !== req.session.role) {
-    req.session.role = user.role as "founder" | "admin" | "staff" | "member" | "guest";
+    req.session.role = user.role as "founder" | "admin" | "executive" | "hq" | "staff" | "member" | "guest";
   }
 
   return true;
@@ -52,7 +52,11 @@ export const requireAdmin: RequestHandler = async (req, res, next) => {
     res.status(401).json({ error: "Session expired, please sign in again" });
     return;
   }
-  if (req.session.role !== "admin" && req.session.role !== "founder") {
+  if (
+    req.session.role !== "admin" &&
+    req.session.role !== "founder" &&
+    req.session.role !== "executive"
+  ) {
     res.status(403).json({ error: "Admin access required" });
     return;
   }
@@ -86,7 +90,11 @@ export const requireExecutive: RequestHandler = async (req, res, next) => {
     res.status(401).json({ error: "Session expired, please sign in again" });
     return;
   }
-  if (req.session.role !== "admin" && req.session.role !== "founder") {
+  if (
+    req.session.role !== "admin" &&
+    req.session.role !== "founder" &&
+    req.session.role !== "executive"
+  ) {
     res.status(403).json({ error: "Executive access required" });
     return;
   }
@@ -106,7 +114,9 @@ export const requireMember: RequestHandler = async (req, res, next) => {
   if (
     req.session.role !== "member" &&
     req.session.role !== "staff" &&
+    req.session.role !== "hq" &&
     req.session.role !== "admin" &&
+    req.session.role !== "executive" &&
     req.session.role !== "founder"
   ) {
     res.status(403).json({ error: "Member access required" });
@@ -127,7 +137,9 @@ export const requireStaff: RequestHandler = async (req, res, next) => {
   }
   if (
     req.session.role !== "staff" &&
+    req.session.role !== "hq" &&
     req.session.role !== "admin" &&
+    req.session.role !== "executive" &&
     req.session.role !== "founder"
   ) {
     res.status(403).json({ error: "Staff access required" });

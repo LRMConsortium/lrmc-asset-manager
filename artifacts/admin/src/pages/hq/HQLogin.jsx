@@ -18,10 +18,10 @@ export default function HQLogin() {
       const data = await apiClient("auth/login", "POST", { email, password });
       const role = data.role;
 
-      if (role === "admin" || role === "founder") {
+      if (["founder", "admin", "executive", "hq", "staff"].includes(role)) {
         navigate("/hq/main");
       } else {
-        setError("Unauthorized: Executive access only.");
+        setError("Unauthorized: HQ access only.");
       }
     } catch (err) {
       setError("Invalid credentials or server error.");

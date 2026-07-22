@@ -48,8 +48,8 @@ import BackofficeTreasury    from "../pages/hq/backoffice/treasury/BackofficeTre
 import BackofficeRisk        from "../pages/hq/backoffice/treasury/BackofficeRisk";
 import BackofficeSettlement  from "../pages/hq/backoffice/treasury/BackofficeSettlement";
 
-const EXECUTIVE = ["admin", "founder"];
-const STAFF_UP  = ["staff", "admin", "founder"];
+const EXECUTIVE = ["admin", "executive", "founder"];
+const STAFF_UP  = ["staff", "hq", "admin", "executive", "founder"];
 
 /**
  * Catch-all redirect — sends authenticated users to the correct home for
@@ -67,11 +67,11 @@ function RoleRedirect() {
 
   if (!user) return <Navigate to="/hq/login" replace />;
 
-  if (user.role === "founder" || user.role === "admin") {
+  if (user.role === "founder" || user.role === "admin" || user.role === "executive") {
     return <Navigate to="/hq/admin" replace />;
   }
 
-  if (user.role === "staff") {
+  if (user.role === "staff" || user.role === "hq") {
     return <Navigate to="/hq/backoffice" replace />;
   }
 
