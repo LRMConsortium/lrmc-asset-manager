@@ -12,10 +12,9 @@ export function AuthProvider({ children }) {
     try {
       const data = await apiClient("auth/me");
 
-      setUser(data.user || null);
-
-      // LRMC roles: admin, founder, executive, staff, member
-      setRole(data.role || "member");
+      // /auth/me returns the user object directly (flat), not { user: {...} }
+      setUser(data || null);
+      setRole(data?.role || "member");
     } catch (err) {
       console.error("Auth load failed:", err);
       setUser(null);
