@@ -3,7 +3,7 @@ import { serviceToken } from "./serviceToken";
 
 export async function apiClient(path, method = "GET", body = null) {
   const baseUrl = getApiUrl();
-  const url = `${baseUrl}/api/${path}`;
+  const url = `/api/${path}`;
 
   const options = {
     method,
