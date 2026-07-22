@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import HQWingShell from "../HQWingShell";
 import MetricCard from "../../../components/hq/MetricCard";
 import SectionHeader from "../../../components/hq/SectionHeader";
@@ -21,8 +21,17 @@ const COMPLIANCE_ALERTS = [
   { id: 5, title: "AML check pending — settlement batch 22",  priority: "low",    status: "open",        age: "1d" },
 ];
 
+const WING_TILES = [
+  { label: "Staff Management",  sub: "Accounts, roles & access",  href: "/hq/admin/members",    accent: "#60a5fa" },
+  { label: "Member Registry",   sub: "View & manage members",     href: "/hq/admin/members",    accent: "#a78bfa" },
+  { label: "Treasury",          sub: "Financial controls",        href: "/hq/admin/treasury",   accent: "#34d399" },
+  { label: "Compliance",        sub: "Regulatory oversight",      href: "/hq/admin/compliance", accent: "#f59e0b" },
+  { label: "HQ Access",         sub: "Enter Headquarters",        href: "/hq/main",             accent: "#D4AF37" },
+];
+
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isFounder = user?.role === "founder";
 
   return (
@@ -32,6 +41,29 @@ export default function AdminDashboard() {
         <div>
           <p className="text-xs font-mono text-gray-600 uppercase tracking-widest mb-1">Executive Overview</p>
           <h1 className="text-xl font-serif font-semibold text-gray-100">Admin Dashboard</h1>
+        </div>
+
+        {/* Wing navigation tiles */}
+        <div>
+          <p className="text-xs font-mono text-gray-600 uppercase tracking-widest mb-3">Quick Navigate</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {WING_TILES.map((t) => (
+              <button
+                key={t.label}
+                onClick={() => navigate(t.href)}
+                className="text-left p-4 rounded-xl border border-white/8 bg-white/3 hover:bg-white/6 hover:border-white/15 transition-all duration-150 group"
+              >
+                <div
+                  className="w-1.5 h-1.5 rounded-full mb-3"
+                  style={{ background: t.accent }}
+                />
+                <p className="text-sm font-medium text-gray-200 group-hover:text-white transition-colors leading-tight">
+                  {t.label}
+                </p>
+                <p className="text-xs text-gray-600 mt-1 font-mono leading-tight">{t.sub}</p>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Metrics row */}

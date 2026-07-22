@@ -2,6 +2,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { apiClient } from "../../shared/utils/apiClient";
 
+/** Top-level platform summary shown above the portal grid */
+const SOVEREIGN_METRICS = [
+  { label: "Active Regions",  value: "4",        sub: "Gambia · Senegal · Sierra Leone · UK" },
+  { label: "Total Members",   value: "1,284",     sub: "+12 this month" },
+  { label: "Treasury Balance",value: "GMD 2.4M",  sub: "Net position: GMD 221,700" },
+  { label: "Compliance Items",value: "7",         sub: "2 critical" },
+];
+
 const PORTALS = [
   {
     position: "north",
@@ -104,9 +112,25 @@ export default function HQMain() {
 
       {/* Suite */}
       <main className="flex-1 flex flex-col items-center justify-center p-8">
-        <div className="mb-10 text-center">
-          <p className="text-gray-500 text-sm uppercase tracking-widest mb-2">Command Centre</p>
-          <h2 className="text-2xl font-serif font-semibold text-gray-200">Select a Portal</h2>
+        {/* Sovereign metrics strip */}
+        <div className="w-full max-w-2xl mb-10">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
+            {SOVEREIGN_METRICS.map((m) => (
+              <div
+                key={m.label}
+                className="rounded-xl border border-white/8 bg-white/3 p-4 text-center"
+              >
+                <p className="text-xl font-semibold text-amber-400 font-mono">{m.value}</p>
+                <p className="text-xs text-gray-500 mt-1">{m.label}</p>
+                <p className="text-[10px] text-gray-700 font-mono mt-0.5 leading-tight">{m.sub}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center mb-6">
+            <p className="text-gray-500 text-sm uppercase tracking-widest mb-2">Command Centre</p>
+            <h2 className="text-2xl font-serif font-semibold text-gray-200">Select a Portal</h2>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full max-w-2xl">

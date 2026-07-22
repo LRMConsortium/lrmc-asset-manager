@@ -1,0 +1,283 @@
+BEGIN AGENT INSTRUCTIONS
+Objective
+Populate all dashboards with full UI content using the existing React structure, AppLayout modes, and routing.
+Do NOT create new pages — modify existing ones.
+Implement Hybrid Institutional Modern UI across all dashboards.
+
+1. MEMBERS DASHBOARD UI
+Modify:
+src/pages/members/Dashboard.jsx
+
+Replace placeholder content with:
+
+Members Dashboard Content
+Welcome header
+
+Finance summary card
+
+Ususu balance card
+
+Documents tile
+
+Profile tile
+
+Use:
+
+jsx
+<AppLayout mode="member">
+  <div className="p-6 space-y-6">
+
+    <h1 className="text-2xl font-semibold text-gray-800">
+      Welcome back, {user?.firstName || "Member"}
+    </h1>
+
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <div className="bg-white shadow rounded p-4">
+        <h2 className="text-lg font-medium">Finance Summary</h2>
+        <p className="text-3xl font-bold mt-2">{finance?.balance || "0.00"} GMD</p>
+      </div>
+
+      <div className="bg-white shadow rounded p-4">
+        <h2 className="text-lg font-medium">Ususu Balance</h2>
+        <p className="text-3xl font-bold mt-2">{ususu?.balance || "0.00"} GMD</p>
+      </div>
+
+      <div className="bg-white shadow rounded p-4">
+        <h2 className="text-lg font-medium">Documents</h2>
+        <p className="text-gray-600 mt-2">View your uploaded documents</p>
+      </div>
+
+    </div>
+
+  </div>
+</AppLayout>
+2. BACKOFFICE DASHBOARD UI
+Modify:
+src/pages/backoffice/Dashboard.jsx
+
+Replace placeholder with:
+
+Backoffice Operational Dashboard
+Work queue
+
+Document verification
+
+Risk flags
+
+Settlement logs
+
+Use:
+
+jsx
+<AppLayout mode="admin">
+  <div className="p-6 space-y-6">
+
+    <h1 className="text-2xl font-semibold text-slate-800">
+      Backoffice Operations
+    </h1>
+
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Work Queue</h2>
+        <p className="text-3xl font-bold mt-2">{queue?.count || 0}</p>
+      </div>
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Documents Pending</h2>
+        <p className="text-3xl font-bold mt-2">{docs?.pending || 0}</p>
+      </div>
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Risk Flags</h2>
+        <p className="text-3xl font-bold mt-2">{risk?.flags || 0}</p>
+      </div>
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Settlement Logs</h2>
+        <p className="text-3xl font-bold mt-2">{settlement?.count || 0}</p>
+      </div>
+
+    </div>
+
+  </div>
+</AppLayout>
+3. ADMIN DASHBOARD UI
+Modify:
+src/pages/admin/Dashboard.jsx
+
+Keep the crest.
+Replace main content with:
+
+Admin Executive Dashboard
+Staff management
+
+Member registry
+
+Treasury admin
+
+Compliance
+
+HQ access tile
+
+Use:
+
+jsx
+<AppLayout mode="admin">
+  <div className="p-6 space-y-6">
+
+    <h1 className="text-2xl font-semibold text-amber-400">
+      Administration Control Center
+    </h1>
+
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Staff Management</h2>
+        <p className="text-gray-300 mt-2">Manage staff accounts</p>
+      </div>
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Member Registry</h2>
+        <p className="text-gray-300 mt-2">View and manage members</p>
+      </div>
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Treasury</h2>
+        <p className="text-gray-300 mt-2">Financial controls</p>
+      </div>
+
+      <div className="bg-slate-900 text-white rounded p-4">
+        <h2 className="text-lg font-medium">Compliance</h2>
+        <p className="text-gray-300 mt-2">Regulatory oversight</p>
+      </div>
+
+      <div className="bg-slate-900 text-white rounded p-4 cursor-pointer"
+           onClick={() => navigate("/hq/dashboard")}>
+        <h2 className="text-lg font-medium">HQ Access</h2>
+        <p className="text-gray-300 mt-2">Enter Headquarters</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  {/* Crest stays */}
+  {role === "founder" && (
+    <div
+      style={{
+        position: "fixed",
+        bottom: 24,
+        right: 24,
+        cursor: "pointer",
+        fontSize: 32,
+        color: "#D4AF37",
+      }}
+      onClick={() => navigate("/hq/founder")}
+    >
+      ⬡
+    </div>
+  )}
+</AppLayout>
+4. HQ DASHBOARD UI
+Modify:
+src/pages/hq/Dashboard.jsx
+
+HQ Executive Dashboard
+Region expansion
+
+Sovereign metrics
+
+Treasury overview
+
+FCC access tile
+
+Use:
+
+jsx
+<AppLayout mode="hq">
+  <div className="p-6 space-y-6">
+
+    <h1 className="text-3xl font-semibold text-gold">
+      Headquarters Executive Overview
+    </h1>
+
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <div className="bg-[#0A0F1A] text-gold rounded p-4">
+        <h2 className="text-lg font-medium">Region Expansion</h2>
+        <p className="text-3xl font-bold mt-2">{regions?.count || 0}</p>
+      </div>
+
+      <div className="bg-[#0A0F1A] text-gold rounded p-4">
+        <h2 className="text-lg font-medium">Sovereign Metrics</h2>
+        <p className="text-3xl font-bold mt-2">{sovereign?.score || 0}</p>
+      </div>
+
+      <div className="bg-[#0A0F1A] text-gold rounded p-4">
+        <h2 className="text-lg font-medium">Treasury Overview</h2>
+        <p className="text-3xl font-bold mt-2">{treasury?.total || "0.00"} GMD</p>
+      </div>
+
+      <div className="bg-[#0A0F1A] text-gold rounded p-4 cursor-pointer"
+           onClick={() => navigate("/hq/founder")}>
+        <h2 className="text-lg font-medium">FCC Access</h2>
+        <p className="text-gray-300 mt-2">Enter Founder Command Centre</p>
+      </div>
+
+    </div>
+
+  </div>
+</AppLayout>
+5. FCC DASHBOARD UI
+Modify:
+src/pages/hq/founder/FounderCommandCentre.jsx
+
+FCC Sovereign Grid
+15 sovereign engines
+
+Gold-on-obsidian theme
+
+Grid navigation
+
+Use:
+
+jsx
+<AppLayout mode="founder">
+  <div className="p-6 space-y-6">
+
+    <h1 className="text-3xl font-semibold text-gold">
+      Founder Command Centre
+    </h1>
+
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      {[
+        "Treasury",
+        "Compliance",
+        "Risk",
+        "Settlement",
+        "Marketplace",
+        "Youth",
+        "Property",
+        "Analytics",
+        "Archive",
+        "Expansion",
+        "Governance",
+        "Regions",
+        "Backoffice Oversight",
+        "Admin Oversight",
+        "Member Oversight"
+      ].map((section) => (
+        <div key={section}
+             className="bg-black text-gold rounded p-4 cursor-pointer">
+          <h2 className="text-lg font-medium">{section}</h2>
+        </div>
+      ))}
+
+    </div>
+
+  </div>
+</AppLayout>
+END AGENT INSTRUCTIONS

@@ -6,7 +6,7 @@ import { Link } from "wouter"
 import { MembershipStatusBadge } from "@/components/members/MembershipStatusBadge"
 import {
   Home, FileText, Store, ShieldCheck, ArrowRight,
-  Building2, Clock, CheckCircle2, Bell,
+  Building2, Clock, CheckCircle2, Bell, Wallet, Users,
 } from "lucide-react"
 
 const QUICK_ACTIONS = [
@@ -27,7 +27,7 @@ export default function MembersDashboard() {
   const { data: user } = useGetCurrentUser()
 
   return (
-    <AppLayout>
+    <AppLayout mode="member">
       <div className="space-y-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-xl bg-primary text-primary-foreground relative overflow-hidden">
@@ -60,6 +60,41 @@ export default function MembersDashboard() {
               <Link href="/members/residency" className="underline underline-offset-2">Residency</Link>{" "}
               page to review and sign your rental agreement.
             </p>
+          </div>
+        </div>
+
+        {/* Financial Overview */}
+        <div>
+          <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Financial Overview</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-4 px-4">
+                <CardTitle className="text-xs font-medium text-muted-foreground">Finance Balance</CardTitle>
+                <Wallet className="h-4 w-4 text-primary" />
+              </CardHeader>
+              <CardContent className="px-4 pb-4">
+                <p className="text-2xl font-bold text-primary">0.00 GMD</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  <Link href="/members/finance" className="underline underline-offset-2 hover:text-primary transition-colors">
+                    View transactions →
+                  </Link>
+                </p>
+              </CardContent>
+            </Card>
+            <Card className="border-emerald-500/20 bg-emerald-500/5">
+              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-4 px-4">
+                <CardTitle className="text-xs font-medium text-muted-foreground">Ususu Balance</CardTitle>
+                <Users className="h-4 w-4 text-emerald-600" />
+              </CardHeader>
+              <CardContent className="px-4 pb-4">
+                <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">0.00 GMD</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  <Link href="/members/finance/ususu" className="underline underline-offset-2 hover:text-emerald-600 transition-colors">
+                    View Ususu group →
+                  </Link>
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
 

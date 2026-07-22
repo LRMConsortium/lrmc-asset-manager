@@ -20,9 +20,16 @@ const ALERTS = [
   { label: "Unassigned Cases",  value: 4,  color: "amber" },
 ];
 
+const RISK_SETTLEMENTS = [
+  { label: "Active Risk Flags",   value: 5,  color: "red",   note: "3 high severity" },
+  { label: "Pending Settlements", value: 12, color: "amber", note: "GMD 84,200 total" },
+  { label: "Cleared Today",       value: 4,  color: "blue",  note: "GMD 31,000" },
+  { label: "Disputed",            value: 2,  color: "red",   note: "Escalated" },
+];
+
 export default function BackofficeDashboard() {
   return (
-    <HQWingShell wingLabel="Back Office" navItems={BACKOFFICE_NAV}>
+    <HQWingShell wingLabel="Back Office" navItems={BACKOFFICE_NAV} mode="backoffice">
       <div className="max-w-5xl mx-auto space-y-8">
         <div>
           <p className="text-xs font-mono text-gray-600 uppercase tracking-widest mb-1">Back Office</p>
@@ -62,6 +69,28 @@ export default function BackofficeDashboard() {
         <div>
           <SectionHeader title="Work Queue" subtitle="All open staff tasks" />
           <TaskList tasks={WORK_QUEUE} emptyMessage="No open tasks — queue is clear." />
+        </div>
+
+        {/* Risk flags & settlement */}
+        <div>
+          <SectionHeader title="Risk & Settlement" subtitle="Live flags and settlement queue" />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {RISK_SETTLEMENTS.map((r) => (
+              <div key={r.label} className={`p-4 rounded-xl border text-center ${
+                r.color === "red"   ? "border-red-500/20 bg-red-500/5" :
+                r.color === "blue"  ? "border-blue-500/20 bg-blue-500/5" :
+                                      "border-amber-500/20 bg-amber-500/5"
+              }`}>
+                <p className={`text-2xl font-semibold ${
+                  r.color === "red"  ? "text-red-400" :
+                  r.color === "blue" ? "text-blue-400" :
+                                       "text-amber-400"
+                }`}>{r.value}</p>
+                <p className="text-xs text-gray-600 font-mono mt-1">{r.label}</p>
+                <p className="text-xs text-gray-700 mt-0.5">{r.note}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Pending documents summary */}
