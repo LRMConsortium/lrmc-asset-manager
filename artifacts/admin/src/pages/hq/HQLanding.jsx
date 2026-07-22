@@ -1,54 +1,84 @@
-import { Link } from "react-router-dom";
+import React from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function HQLanding() {
+  const navigate = useNavigate();
+
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white flex flex-col items-center justify-center relative overflow-hidden">
-      {/* Background grid */}
-      <div
-        className="absolute inset-0 opacity-10"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)",
-          backgroundSize: "40px 40px",
-        }}
-      />
+    <div className="min-h-screen bg-[#080c14] text-white flex flex-col">
 
-      <div className="relative z-10 flex flex-col items-center text-center px-6 max-w-3xl">
-        {/* Badge */}
-        <div className="mb-6 px-4 py-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-400 text-xs font-semibold tracking-widest uppercase">
-          Institutional Access
+      {/* Hero Section */}
+      <div className="flex flex-col items-center justify-center py-20 px-6">
+        <div className="text-center">
+          <div className="text-5xl font-bold text-[#D4AF37] mb-4">
+            Legacy Rental Management Consortium Headquarters
+          </div>
+
+          <div className="text-xl text-gray-300 mb-10">
+            Administration &amp; Backoffice Portal
+          </div>
+
+          <div className="flex flex-col md:flex-row gap-4 justify-center">
+            <button
+              onClick={() => navigate("/hq/login")}
+              className="px-8 py-3 bg-[#D4AF37] text-black font-semibold rounded shadow hover:bg-yellow-400 transition"
+            >
+              Administration Login
+            </button>
+
+            <button
+              onClick={() => navigate("/hq/login")}
+              className="px-8 py-3 bg-white text-black font-semibold rounded shadow hover:bg-gray-200 transition"
+            >
+              Backoffice Login
+            </button>
+          </div>
         </div>
-
-        {/* Marquee heading */}
-        <h1 className="text-5xl md:text-7xl font-serif font-bold tracking-tight mb-6 leading-none">
-          Legacy Rental Management Consortium
-        </h1>
-
-        <p className="text-gray-400 text-lg md:text-xl mb-10 leading-relaxed max-w-xl">
-          Institutional Headquarters for Residency, Housing, Treasury, and Governance.
-        </p>
-
-        <Link
-          to="/hq/lobby"
-          className="inline-flex items-center gap-3 px-8 py-4 bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-lg text-lg transition-all duration-200 shadow-lg shadow-amber-500/25 hover:shadow-amber-400/40 hover:-translate-y-0.5"
-        >
-          Enter Headquarters
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-          </svg>
-        </Link>
-
-        <p className="mt-8 text-gray-600 text-sm">
-          Restricted to authorised personnel only
-        </p>
       </div>
 
-      {/* Corner crest */}
-      <div className="absolute bottom-8 left-8 text-gray-700 text-xs tracking-widest uppercase font-mono">
-        LRMC HQ · Confidential
+      {/* Mission Section */}
+      <div className="bg-[#0d1220] py-16 px-6">
+        <div className="max-w-4xl mx-auto text-center text-gray-300 text-lg leading-relaxed">
+          LRMC is committed to making renting a home in Africa easier for property owners
+          and renters, creating opportunities for drivers, and generating both remote and
+          office jobs for Africans. We operate under Allah&apos;s decree and strive to make life
+          easier for others and ourselves.
+        </div>
       </div>
-      <div className="absolute bottom-8 right-8 text-gray-700 text-xs tracking-widest uppercase font-mono">
-        Est. Consortium
+
+      {/* Operational Pillars */}
+      <div className="py-20 px-6 bg-[#080c14]">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-10">
+
+          <div className="bg-[#0d1220] border border-[#D4AF37] rounded-lg p-6 text-center">
+            <h3 className="text-2xl font-semibold text-[#D4AF37] mb-3">Administration</h3>
+            <p className="text-gray-300">
+              Staff management, member registry, and platform oversight.
+            </p>
+          </div>
+
+          <div className="bg-[#0d1220] border border-[#D4AF37] rounded-lg p-6 text-center">
+            <h3 className="text-2xl font-semibold text-[#D4AF37] mb-3">Backoffice Operations</h3>
+            <p className="text-gray-300">
+              Document verification, settlement processing, risk checks, and workflow support.
+            </p>
+          </div>
+
+          <div className="bg-[#0d1220] border border-[#D4AF37] rounded-lg p-6 text-center">
+            <h3 className="text-2xl font-semibold text-[#D4AF37] mb-3">HQ Operations</h3>
+            <p className="text-gray-300">
+              Regional coordination, platform metrics, and business performance monitoring.
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="bg-[#0d1220] py-8 text-center text-gray-400 text-sm">
+        Legacy Rental Management Consortium Headquarters<br />
+        Administration &amp; Backoffice Division<br />
+        &copy; 2026 LRMC Consortium
       </div>
     </div>
   );

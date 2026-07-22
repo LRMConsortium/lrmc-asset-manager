@@ -79,7 +79,7 @@ export default function HQMain() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white flex flex-col">
+    <div className="relative min-h-screen bg-[#0a0f1e] text-white flex flex-col">
       {/* Header */}
       <header className="border-b border-white/10 bg-black/30 backdrop-blur-sm px-8 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -165,6 +165,14 @@ export default function HQMain() {
         <span>LRMC HQ · Restricted</span>
         <span>Session active</span>
       </footer>
+
+      {/* Frosted Door — founder-only, architectural, not labeled */}
+      {role === "founder" && (
+        <div
+          className="hq-frosted-door"
+          onClick={() => navigate("/hq/founder")}
+        />
+      )}
     </div>
   );
 }
