@@ -1,5 +1,5 @@
 kind = "web"
-previewPath = "/admin/"
+previewPath = "/admin/hq"
 title = "Admin & Backoffice"
 version = "1.0.0"
 id = "artifacts/admin"
