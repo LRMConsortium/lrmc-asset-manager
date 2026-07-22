@@ -1,13 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import HQWingShell from "../pages/hq/HQWingShell";
+import { ADMIN_NAV } from "../pages/hq/admin/_nav";
 import { apiClient } from "../shared/utils/apiClient";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { Badge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
-import { Skeleton } from "../components/ui/skeleton";
-import {
-  ShieldCheck, CreditCard, FileText, Users, Headphones, ArrowRight, AlertCircle,
-} from "lucide-react";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -16,224 +10,177 @@ function fmt(date) {
   return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function membershipStatusVariant(status) {
-  if (status === "active")  return "default";
-  if (status === "pending") return "secondary";
-  return "destructive";
+function statusStyle(status) {
+  return {
+    active:    "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+    pending:   "text-amber-400   bg-amber-500/10   border-amber-500/20",
+    suspended: "text-red-400     bg-red-500/10     border-red-500/20",
+    rejected:  "text-red-400     bg-red-500/10     border-red-500/20",
+  }[status] ?? "text-gray-400 bg-white/5 border-white/10";
+}
+
+function kycStyle(status) {
+  return {
+    approved:      "text-emerald-400",
+    pending:       "text-amber-400",
+    not_submitted: "text-gray-500",
+    rejected:      "text-red-400",
+  }[status] ?? "text-gray-500";
 }
 
 function kycLabel(status) {
-  return { approved: "Approved", pending: "Under Review", not_submitted: "Not Submitted", rejected: "Rejected" }[status] ?? status;
+  return {
+    approved:      "Approved",
+    pending:       "Pending",
+    not_submitted: "Not submitted",
+    rejected:      "Rejected",
+  }[status] ?? status;
 }
 
-function kycVariant(status) {
-  if (status === "approved") return "default";
-  if (status === "pending")  return "secondary";
-  if (status === "rejected") return "destructive";
-  return "outline";
-}
-
-function SkeletonCard() {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <Skeleton className="h-4 w-32" />
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-4 w-28" />
-      </CardContent>
-    </Card>
-  );
-}
-
-// ── page ─────────────────────────────────────────────────────────────────────
+// ── component ─────────────────────────────────────────────────────────────────
 
 export default function ClientDashboard() {
-  const navigate = useNavigate();
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading]  = useState(true);
-  const [error,   setError]    = useState(null);
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState(null);
+  const [search,  setSearch]  = useState("");
 
   useEffect(() => {
-    apiClient("member/summary")
-      .then(setSummary)
+    apiClient("memberships")
+      .then(setMembers)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
 
-  return (
-    <div className="space-y-8 p-6">
+  const active    = members.filter((m) => m.status === "active").length;
+  const pending   = members.filter((m) => m.status === "pending").length;
+  const suspended = members.filter((m) => m.status === "suspended" || m.status === "rejected").length;
+  const kycPending = members.filter((m) => m.kycStatus === "pending").length;
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-xl bg-primary text-primary-foreground relative overflow-hidden">
-        <div className="absolute -right-10 -top-10 opacity-10">
-          <ShieldCheck className="h-48 w-48" />
+  const filtered = members.filter((m) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      String(m.id).includes(q) ||
+      (m.type ?? "").toLowerCase().includes(q) ||
+      (m.status ?? "").toLowerCase().includes(q) ||
+      (m.kycStatus ?? "").toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <HQWingShell wingLabel="Members Area" navItems={ADMIN_NAV} mode="admin">
+      <div className="max-w-5xl mx-auto space-y-8">
+
+        {/* Header */}
+        <div>
+          <p className="text-xs font-mono text-gray-600 uppercase tracking-widest mb-1">HQ · Members</p>
+          <h1 className="text-xl font-serif font-semibold text-gray-100">Member Registry</h1>
+          <p className="text-sm text-gray-500 mt-1">All registered members, KYC status, and membership standing.</p>
         </div>
-        <div className="relative z-10">
-          <h1 className="text-2xl md:text-3xl font-serif font-bold">Client Dashboard</h1>
-          <p className="text-primary-foreground/80 mt-1">Welcome to your LRMC Member Portal.</p>
+
+        {/* Metrics */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: "Total Members",  value: loading ? "…" : members.length, sub: "All registrations" },
+            { label: "Active",         value: loading ? "…" : active,          sub: "Paid & approved",    color: "text-emerald-400" },
+            { label: "Pending",        value: loading ? "…" : pending,         sub: "Awaiting review",    color: "text-amber-400" },
+            { label: "KYC Review",     value: loading ? "…" : kycPending,      sub: "Docs under review",  color: "text-blue-400" },
+          ].map((m) => (
+            <div key={m.label} className="p-4 rounded-xl border border-white/8 bg-white/3">
+              <p className="text-xs font-mono text-gray-600 uppercase tracking-wider mb-2">{m.label}</p>
+              <p className={`text-2xl font-bold ${m.color ?? "text-gray-100"}`}>{m.value}</p>
+              <p className="text-xs text-gray-600 mt-1">{m.sub}</p>
+            </div>
+          ))}
         </div>
-        {summary?.membership && (
-          <div className="relative z-10">
-            <Badge
-              variant={membershipStatusVariant(summary.membership.status)}
-              className="text-sm px-3 py-1 capitalize bg-primary-foreground/15 border-primary-foreground/25 text-primary-foreground"
-            >
-              {summary.membership.status}
-            </Badge>
+
+        {/* Error */}
+        {error && (
+          <div className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+            Could not load member data: {error}
           </div>
         )}
-      </div>
 
-      {/* Error */}
-      {error && (
-        <div className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>Could not load your dashboard data. Please refresh the page.</span>
+        {/* Search + table */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-xs font-mono text-gray-600 uppercase tracking-widest">All Members</p>
+            <input
+              type="text"
+              placeholder="Search by ID, type, or status…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-300 placeholder-gray-600 focus:outline-none focus:border-amber-500/40 w-64"
+            />
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-white/8">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-white/8 bg-white/3">
+                  {["Member ID", "Type", "Payment", "KYC Status", "Joined", "Status"].map((h) => (
+                    <th key={h} className="text-left px-4 py-3 text-xs font-mono text-gray-600 uppercase tracking-wider whitespace-nowrap">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {loading && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-600">Loading members…</td>
+                  </tr>
+                )}
+                {!loading && filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-600">
+                      {search ? "No members match your search." : "No members registered yet."}
+                    </td>
+                  </tr>
+                )}
+                {filtered.map((m) => (
+                  <tr key={m.id} className="hover:bg-white/3 transition-colors">
+                    <td className="px-4 py-3 text-xs font-mono text-gray-500">
+                      LRMC-{String(m.id).padStart(4, "0")}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-300 capitalize">
+                      {(m.type ?? "—").replace(/_/g, " ")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                        m.paymentStatus === "paid"
+                          ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                          : "text-amber-400 bg-amber-500/10 border-amber-500/20"
+                      }`}>
+                        {m.paymentStatus ?? "—"}
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3 text-xs font-mono ${kycStyle(m.kycStatus)}`}>
+                      {kycLabel(m.kycStatus)}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-gray-600 font-mono">
+                      {fmt(m.createdAt)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${statusStyle(m.status)}`}>
+                        {m.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {!loading && members.length > 0 && suspended > 0 && (
+            <p className="text-xs text-gray-600 font-mono">
+              {suspended} member{suspended > 1 ? "s" : ""} suspended or rejected — review in Compliance.
+            </p>
+          )}
         </div>
-      )}
-
-      {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-
-        {/* 1 — Membership Status */}
-        {loading ? <SkeletonCard /> : (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-semibold">Membership Status</CardTitle>
-              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {summary?.membership ? (
-                <>
-                  <Badge variant={membershipStatusVariant(summary.membership.status)} className="capitalize">
-                    {summary.membership.status}
-                  </Badge>
-                  <div className="text-xs text-muted-foreground space-y-1 pt-1">
-                    <p><span className="font-medium text-foreground">ID:</span> {summary.membership.memberId}</p>
-                    <p><span className="font-medium text-foreground">Joined:</span> {fmt(summary.membership.joinedAt)}</p>
-                    <p><span className="font-medium text-foreground">Type:</span> {summary.membership.type.replace(/_/g, " ")}</p>
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">No membership record found.</p>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* 2 — Payments & Dues */}
-        {loading ? <SkeletonCard /> : (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-semibold">Payments & Dues</CardTitle>
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {summary?.payments ? (
-                <>
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    <p>
-                      <span className="font-medium text-foreground">Last payment:</span>{" "}
-                      GMD {summary.payments.lastPaymentAmount?.toLocaleString() ?? "—"} on {fmt(summary.payments.lastPaymentDate)}
-                    </p>
-                    <p>
-                      <span className="font-medium text-foreground">Next due:</span>{" "}
-                      {summary.payments.nextDueDate ? fmt(summary.payments.nextDueDate) : "—"}
-                    </p>
-                  </div>
-                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2" onClick={() => navigate("/hq/admin/treasury")}>
-                    View payment history <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">No payment records.</p>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* 3 — KYC & Documents */}
-        {loading ? <SkeletonCard /> : (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-semibold">KYC & Documents</CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {summary?.kyc ? (
-                <>
-                  <Badge variant={kycVariant(summary.kyc.status)}>{kycLabel(summary.kyc.status)}</Badge>
-                  <p className="text-xs text-muted-foreground pt-1">
-                    <span className="font-medium text-foreground">Documents:</span>{" "}
-                    {summary.kyc.submittedCount} of {summary.kyc.requiredCount} submitted
-                  </p>
-                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2" onClick={() => navigate("/hq/admin/documents")}>
-                    Go to Documents HQ <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">KYC not started.</p>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* 4 — Ususu Participation */}
-        {loading ? <SkeletonCard /> : (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-semibold">Ususu Participation</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {summary?.ususu ? (
-                <>
-                  <p className="text-sm font-medium">{summary.ususu.cycleName}</p>
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    <p><span className="font-medium text-foreground">Contribution:</span> GMD {summary.ususu.contributionAmount?.toLocaleString()}</p>
-                    <p><span className="font-medium text-foreground">Next date:</span> {fmt(summary.ususu.nextContributionDate)}</p>
-                    <p><span className="font-medium text-foreground">Total contributed:</span> GMD {summary.ususu.totalContributed?.toLocaleString()}</p>
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">Not enrolled in a cycle yet.</p>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* 5 — Contact & Support */}
-        {loading ? <SkeletonCard /> : (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-semibold">Contact & Support</CardTitle>
-              <Headphones className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {summary?.support ? (
-                <>
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    <p><span className="font-medium text-foreground">Region:</span> {summary.support.region}</p>
-                    <p><span className="font-medium text-foreground">Email:</span> {summary.support.email}</p>
-                    <p><span className="font-medium text-foreground">WhatsApp:</span> {summary.support.phone}</p>
-                  </div>
-                  <a href={`mailto:${summary.support.email}`}>
-                    <Button variant="outline" size="sm" className="mt-2 w-full gap-2">
-                      Contact Support <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </a>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">Support info unavailable.</p>
-              )}
-            </CardContent>
-          </Card>
-        )}
 
       </div>
-    </div>
+    </HQWingShell>
   );
 }
