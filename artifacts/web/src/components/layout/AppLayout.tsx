@@ -27,7 +27,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useState, useRef, useEffect } from "react"
 import { ChevronUp } from "lucide-react"
 
-export type AppLayoutMode = "member" | "admin" | "public"
+export type AppLayoutMode = "member" | "admin" | "hq" | "founder" | "public"
 
 /* ── Per-mode design tokens ─────────────────────────────────────────────── */
 const THEMES: Record<AppLayoutMode, {
@@ -56,6 +56,32 @@ const THEMES: Record<AppLayoutMode, {
     navHoverText: "group-hover:text-slate-100",
     navText: "text-slate-400", sectionLabel: "text-slate-600",
     userBg: "bg-slate-900/60",
+  },
+  /** HQ mode — institutional tier between admin and sovereign. Deep navy with
+   *  gold accents; slightly more formal than the operational "admin" shell. */
+  hq: {
+    sidebarBg: "bg-[#080c14]", sidebarBorder: "border-r border-[#1a2035]",
+    headerBg: "bg-[#080c14] border-b border-[#1a2035]",
+    brandColor: "text-[#D4AF37]", brandMuted: "text-slate-500",
+    navActive: "bg-[#D4AF37]/10 text-[#D4AF37]",
+    navActiveText: "text-[#D4AF37]",
+    navHover: "hover:bg-[#1a2035] hover:text-slate-200",
+    navHoverText: "group-hover:text-slate-200",
+    navText: "text-slate-500", sectionLabel: "text-slate-700",
+    userBg: "bg-[#0d1220]/60",
+  },
+  /** Founder / sovereign mode — obsidian (#0A0A0A) background, true gold
+   *  (#D4AF37) accents. Applied to the FCC and any sovereign-apex content. */
+  founder: {
+    sidebarBg: "bg-[#0A0A0A]", sidebarBorder: "border-r border-[#1F1F1F]",
+    headerBg: "bg-[#0A0A0A] border-b border-[#1F1F1F]",
+    brandColor: "text-[#D4AF37]", brandMuted: "text-[#888]",
+    navActive: "bg-[#D4AF37]/12 text-[#D4AF37]",
+    navActiveText: "text-[#D4AF37]",
+    navHover: "hover:bg-[#1F1F1F] hover:text-[#F5F5F5]",
+    navHoverText: "group-hover:text-[#F5F5F5]",
+    navText: "text-[#666]", sectionLabel: "text-[#444]",
+    userBg: "bg-[#111]/60",
   },
   public: {
     sidebarBg: "", sidebarBorder: "", headerBg: "bg-card border-b",

@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import RoleAccessHome from "../components/RoleAccessHome";
 import ProtectedRoute from "../components/ProtectedRoute";
 import AdminDashboard from "../dashboards/AdminDashboard";
@@ -49,6 +50,34 @@ import BackofficeSettlement  from "../pages/hq/backoffice/treasury/BackofficeSet
 
 const EXECUTIVE = ["admin", "founder"];
 const STAFF_UP  = ["staff", "admin", "founder"];
+
+/**
+ * Catch-all redirect — sends authenticated users to the correct home for
+ * their role, and unauthenticated users to the HQ login page.
+ *
+ *   founder / admin → /hq/admin      (Admin wing hub)
+ *   staff           → /hq/backoffice (Back office hub)
+ *   member / client → /hq/members    (Member-facing portal)
+ *   not authed      → /hq/login
+ */
+function RoleRedirect() {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+
+  if (!user) return <Navigate to="/hq/login" replace />;
+
+  if (user.role === "founder" || user.role === "admin") {
+    return <Navigate to="/hq/admin" replace />;
+  }
+
+  if (user.role === "staff") {
+    return <Navigate to="/hq/backoffice" replace />;
+  }
+
+  // member / client
+  return <Navigate to="/hq/members" replace />;
+}
 
 export default function AppRouter() {
   return (
@@ -106,6 +135,9 @@ export default function AppRouter() {
         <Route path="/hq/backoffice/treasury"            element={<ProtectedRoute allow={STAFF_UP}><BackofficeTreasury /></ProtectedRoute>} />
         <Route path="/hq/backoffice/treasury/risk"       element={<ProtectedRoute allow={STAFF_UP}><BackofficeRisk /></ProtectedRoute>} />
         <Route path="/hq/backoffice/treasury/settlement" element={<ProtectedRoute allow={STAFF_UP}><BackofficeSettlement /></ProtectedRoute>} />
+
+        {/* ── Catch-all — role-based redirect for any unmatched path ───── */}
+        <Route path="*" element={<RoleRedirect />} />
       </Routes>
     </BrowserRouter>
   );

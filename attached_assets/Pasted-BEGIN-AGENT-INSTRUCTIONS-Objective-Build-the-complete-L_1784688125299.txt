@@ -1,0 +1,200 @@
+BEGIN AGENT INSTRUCTIONS
+Objective
+Build the complete LRMC UI shell using the existing React project structure.
+Implement the Hybrid Institutional Modern theme (Option C).
+Create all missing pages, dashboards, and layout components.
+Mount all routes.
+Ensure role‑based navigation works end‑to‑end.
+
+1. Create missing page files
+Create the following files with minimal working stubs:
+
+Code
+src/pages/public/Home.jsx
+src/pages/public/About.jsx
+src/pages/public/Membership.jsx
+src/pages/public/Contact.jsx
+
+src/pages/members/Dashboard.jsx
+src/pages/members/Documents.jsx
+src/pages/members/Finance.jsx
+src/pages/members/Ususu.jsx
+src/pages/members/Profile.jsx
+
+src/pages/backoffice/Dashboard.jsx
+src/pages/backoffice/Documents.jsx
+src/pages/backoffice/Treasury.jsx
+src/pages/backoffice/Risk.jsx
+src/pages/backoffice/Settlement.jsx
+
+src/pages/admin/Dashboard.jsx
+src/pages/admin/Staff.jsx
+src/pages/admin/Members.jsx
+src/pages/admin/Treasury.jsx
+src/pages/admin/Compliance.jsx
+
+src/pages/hq/Dashboard.jsx
+src/pages/hq/founder/FounderCommandCentre.jsx
+Each file should export a simple functional component:
+
+jsx
+export default function PageName() {
+  return <div>PageName</div>;
+}
+Replace “PageName” with the actual page name.
+
+2. Update AppLayout to support hybrid theme
+Modify src/layouts/AppLayout.jsx:
+
+Add mode prop: "public" | "member" | "admin" | "hq" | "founder"
+
+Implement three theme variants:
+
+public mode
+no sidebar
+
+thin top bar
+
+LRMC crest left
+
+light theme
+
+member mode
+warm beige sidebar
+
+green accents
+
+modern SaaS look
+
+admin/backoffice mode
+slate‑950 sidebar
+
+amber accents
+
+institutional admin look
+
+hq/founder mode
+obsidian black
+
+gold accents
+
+marble texture
+
+sovereign crest
+
+Ensure AppLayout wraps children inside the correct theme.
+
+3. Update App.tsx routing
+Modify src/App.tsx:
+
+Add routes:
+Public
+Code
+/           → PublicHome
+/about      → About
+/membership → Membership
+/contact    → Contact
+/login      → Login
+Members
+Code
+/members/dashboard
+/members/documents
+/members/finance
+/members/ususu
+/members/profile
+Backoffice
+Code
+/backoffice/dashboard
+/backoffice/documents
+/backoffice/treasury
+/backoffice/risk
+/backoffice/settlement
+Admin
+Code
+/admin/dashboard
+/admin/staff
+/admin/members
+/admin/treasury
+/admin/compliance
+/admin/hq
+HQ + FCC
+Code
+/hq/dashboard
+/hq/founder
+Add role‑based catch‑all redirect:
+founder/admin → /admin/dashboard
+
+staff → /backoffice/dashboard
+
+member → /members/dashboard
+
+unauthenticated → /login
+
+Add missing /assets route
+Use ProtectedRoute.
+
+4. Add FCC crest to AdminDashboard
+Modify src/pages/admin/Dashboard.jsx:
+
+Add a fixed gold crest in the bottom‑right corner:
+
+jsx
+{role === "founder" && (
+  <div
+    style={{
+      position: "fixed",
+      bottom: 24,
+      right: 24,
+      cursor: "pointer",
+      fontSize: 32,
+      color: "#D4AF37",
+    }}
+    onClick={() => navigate("/hq/founder")}
+  >
+    ⬡
+  </div>
+)}
+5. Ensure all dashboards use AppLayout with correct mode
+Examples:
+
+Members
+jsx
+<AppLayout mode="member">
+  <div>Members Dashboard</div>
+</AppLayout>
+Backoffice
+jsx
+<AppLayout mode="admin">
+  <div>Backoffice Dashboard</div>
+</AppLayout>
+Admin
+jsx
+<AppLayout mode="admin">
+  <div>Admin Dashboard</div>
+</AppLayout>
+HQ
+jsx
+<AppLayout mode="hq">
+  <div>HQ Dashboard</div>
+</AppLayout>
+FCC
+jsx
+<AppLayout mode="founder">
+  <FounderCommandCentre />
+</AppLayout>
+6. Restart the server and verify
+No missing imports
+
+No missing components
+
+No missing routes
+
+No unused variables
+
+All pages render
+
+All redirects work
+
+All theme modes apply correctly
+
+END AGENT INSTRUCTIONS
