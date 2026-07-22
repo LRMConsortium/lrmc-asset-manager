@@ -563,6 +563,12 @@ export default function FounderCommandCenter() {
           <span style={{ fontFamily: "monospace", fontSize: 9, color: C.gold + "88", border: `1px solid ${C.gold}33`, padding: "3px 8px", letterSpacing: "0.15em" }}>
             FOUNDER
           </span>
+          <Link
+            to="/hq/founder/profile"
+            style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "99", textDecoration: "none", letterSpacing: "0.1em", borderBottom: `1px solid ${C.gold}33`, paddingBottom: 1 }}
+          >
+            Profile
+          </Link>
           <button
             onClick={loadAll}
             style={{ background: "none", border: "none", fontFamily: "monospace", fontSize: 10, color: C.muted, cursor: "pointer", letterSpacing: "0.1em" }}

@@ -19,6 +19,9 @@
  */
 import { Router, type Request } from "express";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
+import { eq, desc, or, and, isNull, sql } from "drizzle-orm";
+import { db, usersTable, internalMessagesTable, authTokensTable } from "@workspace/db";
 import { requireFounder } from "../middlewares/auth";
 import { logger } from "../lib/logger";
 import {
@@ -746,6 +749,212 @@ export function mountFounderEngineRoutes(router: Router): void {
       const plan = await linkRegionToPlan(parsed.data.planId, parsed.data.regionId);
       audit(req, "expansion.plan.link-region", { planId: plan.id, linkedRegionId: plan.linkedRegionId, severity: "low" });
       res.json({ plan, message: "Region linked to expansion plan." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ── Founder Profile ────────────────────────────────────────────────────── */
+
+  // GET  /api/founder/profile — own user record
+  router.get("/founder/profile", requireFounder, async (req, res) => {
+    try {
+      const [user] = await db.select({
+        id: usersTable.id, email: usersTable.email,
+        fullName: usersTable.fullName, phone: usersTable.phone,
+        role: usersTable.role, createdAt: usersTable.createdAt,
+      }).from(usersTable).where(eq(usersTable.id, req.session.userId!));
+      if (!user) { res.status(404).json({ error: "User not found" }); return; }
+      res.json({ user });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // PUT  /api/founder/profile — update name & phone
+  const UpdateProfileSchema = z.object({
+    fullName: z.string().min(2).max(120).optional(),
+    phone:    z.string().min(4).max(40).optional(),
+  });
+  router.put("/founder/profile", requireFounder, async (req, res) => {
+    const parsed = UpdateProfileSchema.safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues }); return; }
+    try {
+      const { fullName, phone } = parsed.data;
+      const updates: Record<string, unknown> = {};
+      if (fullName) updates.fullName = fullName;
+      if (phone)    updates.phone    = phone;
+      if (!Object.keys(updates).length) { res.json({ message: "No changes" }); return; }
+      await db.update(usersTable).set(updates).where(eq(usersTable.id, req.session.userId!));
+      audit(req, "profile.update", { fields: Object.keys(updates), severity: "low" });
+      res.json({ message: "Profile updated." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // POST /api/founder/profile/change-password
+  const ChangePasswordSchema = z.object({
+    currentPassword: z.string().min(1),
+    newPassword:     z.string().min(8),
+  });
+  router.post("/founder/profile/change-password", requireFounder, async (req, res) => {
+    const parsed = ChangePasswordSchema.safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues }); return; }
+    try {
+      const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.session.userId!));
+      if (!user) { res.status(404).json({ error: "User not found" }); return; }
+      const ok = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
+      if (!ok) { res.status(401).json({ error: "Current password is incorrect." }); return; }
+      const hash = await bcrypt.hash(parsed.data.newPassword, 12);
+      await db.update(usersTable)
+        .set({ passwordHash: hash, sessionVersion: sql`${usersTable.sessionVersion} + 1` })
+        .where(eq(usersTable.id, user.id));
+      audit(req, "profile.change-password", { severity: "high" });
+      res.json({ message: "Password changed. Please log in again." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ── Founder Messaging ──────────────────────────────────────────────────── */
+
+  // GET  /api/founder/messages — all threads involving the founder
+  router.get("/founder/messages", requireFounder, async (req, res) => {
+    try {
+      const uid = req.session.userId!;
+      // Get thread roots (messages where thread_id = id) involving founder
+      const rows = await db.execute(sql`
+        SELECT m.id, m.subject, m.body, m.created_at, m.read_at,
+               m.sender_id, m.recipient_id,
+               COALESCE(m.thread_id, m.id) AS thread_id,
+               su.full_name AS sender_name, su.role AS sender_role,
+               ru.full_name AS recipient_name, ru.role AS recipient_role,
+               (SELECT COUNT(*) FROM internal_messages r WHERE COALESCE(r.thread_id, r.id) = COALESCE(m.thread_id, m.id)) AS reply_count
+        FROM internal_messages m
+        JOIN users su ON su.id = m.sender_id
+        JOIN users ru ON ru.id = m.recipient_id
+        WHERE (m.sender_id = ${uid} OR m.recipient_id = ${uid})
+          AND (COALESCE(m.thread_id, m.id) = m.id)
+        ORDER BY m.created_at DESC
+        LIMIT 100
+      `);
+      res.json({ threads: rows.rows });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // GET  /api/founder/messages/:id — full thread messages
+  router.get("/founder/messages/:id", requireFounder, async (req, res) => {
+    const threadId = parseInt(req.params.id);
+    if (isNaN(threadId)) { res.status(400).json({ error: "Invalid thread ID" }); return; }
+    try {
+      const uid = req.session.userId!;
+      const rows = await db.execute(sql`
+        SELECT m.id, m.subject, m.body, m.created_at, m.read_at,
+               m.sender_id, m.recipient_id,
+               su.full_name AS sender_name, su.role AS sender_role,
+               ru.full_name AS recipient_name, ru.role AS recipient_role
+        FROM internal_messages m
+        JOIN users su ON su.id = m.sender_id
+        JOIN users ru ON ru.id = m.recipient_id
+        WHERE COALESCE(m.thread_id, m.id) = ${threadId}
+          AND (m.sender_id = ${uid} OR m.recipient_id = ${uid})
+        ORDER BY m.created_at ASC
+      `);
+      // mark unread messages in this thread as read
+      await db.execute(sql`
+        UPDATE internal_messages
+        SET read_at = NOW()
+        WHERE COALESCE(thread_id, id) = ${threadId}
+          AND recipient_id = ${uid}
+          AND read_at IS NULL
+      `);
+      res.json({ messages: rows.rows });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // POST /api/founder/messages — send a new message
+  const SendMessageSchema = z.object({
+    recipientId: z.number().int().positive(),
+    subject:     z.string().min(1).max(200),
+    body:        z.string().min(1),
+  });
+  router.post("/founder/messages", requireFounder, async (req, res) => {
+    const parsed = SendMessageSchema.safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ error: "Invalid payload", issues: parsed.error.issues }); return; }
+    try {
+      const uid = req.session.userId!;
+      const result = await db.execute(sql`
+        INSERT INTO internal_messages (sender_id, recipient_id, subject, body, created_at)
+        VALUES (${uid}, ${parsed.data.recipientId}, ${parsed.data.subject}, ${parsed.data.body}, NOW())
+        RETURNING id
+      `);
+      const msgId = (result.rows[0] as any).id;
+      // set thread_id = self
+      await db.execute(sql`UPDATE internal_messages SET thread_id = ${msgId} WHERE id = ${msgId}`);
+      audit(req, "message.send", { recipientId: parsed.data.recipientId, subject: parsed.data.subject, severity: "low" });
+      res.status(201).json({ message: "Message sent.", messageId: msgId });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // POST /api/founder/messages/:id/reply — reply to a thread
+  const ReplySchema = z.object({ body: z.string().min(1) });
+  router.post("/founder/messages/:id/reply", requireFounder, async (req, res) => {
+    const threadId = parseInt(req.params.id);
+    if (isNaN(threadId)) { res.status(400).json({ error: "Invalid thread ID" }); return; }
+    const parsed = ReplySchema.safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ error: "Invalid payload" }); return; }
+    try {
+      const uid = req.session.userId!;
+      // find the thread root to get subject and the other participant
+      const root = await db.execute(sql`
+        SELECT subject, sender_id, recipient_id FROM internal_messages WHERE id = ${threadId}
+      `);
+      if (!root.rows.length) { res.status(404).json({ error: "Thread not found" }); return; }
+      const { subject, sender_id, recipient_id } = root.rows[0] as any;
+      const recipientId = sender_id === uid ? recipient_id : sender_id;
+      await db.execute(sql`
+        INSERT INTO internal_messages (sender_id, recipient_id, subject, body, thread_id, created_at)
+        VALUES (${uid}, ${recipientId}, ${"Re: " + subject}, ${parsed.data.body}, ${threadId}, NOW())
+      `);
+      audit(req, "message.reply", { threadId, severity: "low" });
+      res.status(201).json({ message: "Reply sent." });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ── Founder Activity Log ───────────────────────────────────────────────── */
+
+  // GET  /api/founder/activity — recent founder actions
+  router.get("/founder/activity", requireFounder, async (req, res) => {
+    try {
+      const uid = req.session.userId!;
+      // Recent policies
+      const policies = await db.execute(sql`
+        SELECT 'policy' AS type, name AS label, status, created_at FROM founder_policies
+        WHERE created_by = ${uid} ORDER BY created_at DESC LIMIT 10
+      `);
+      // Recent bulletins
+      const bulletins = await db.execute(sql`
+        SELECT 'bulletin' AS type, title AS label, status, created_at FROM founder_bulletins
+        WHERE created_by = ${uid} ORDER BY created_at DESC LIMIT 10
+      `);
+      // Recent messages sent
+      const messages = await db.execute(sql`
+        SELECT 'message' AS type, subject AS label, 'sent' AS status, created_at
+        FROM internal_messages WHERE sender_id = ${uid} ORDER BY created_at DESC LIMIT 10
+      `);
+      // Merge and sort
+      const all = [
+        ...policies.rows, ...bulletins.rows, ...messages.rows,
+      ].sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+       .slice(0, 30);
+      res.json({ activity: all });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  /* ── Staff List (for message recipient picker) ─────────────────────────── */
+
+  // GET  /api/founder/staff-list
+  router.get("/founder/staff-list", requireFounder, async (req, res) => {
+    try {
+      const staff = await db.select({
+        id: usersTable.id, fullName: usersTable.fullName,
+        email: usersTable.email, role: usersTable.role,
+      }).from(usersTable)
+        .where(sql`${usersTable.role} IN ('admin', 'executive', 'hq', 'staff')`);
+      res.json({ staff });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
 }
