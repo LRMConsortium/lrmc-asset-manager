@@ -58,6 +58,26 @@ const queryClient = new QueryClient({
   },
 });
 
+/** Catch-all: redirect to the right zone based on role, or to /login if not authenticated. */
+function RoleRedirect() {
+  const { data: user, isLoading } = useGetCurrentUser()
+
+  if (isLoading) return null
+
+  if (!user) return <Redirect href="/login" />
+
+  if (user.role === "admin" || user.role === "founder") {
+    return <Redirect href="/dashboard" />
+  }
+
+  if (user.role === "staff") {
+    return <Redirect href="/dashboard" />
+  }
+
+  // member or any other authenticated role → Members area
+  return <Redirect href="/members" />
+}
+
 function ProtectedRoute({ component: Component, adminOnly = false }: { component: any, adminOnly?: boolean }) {
   const { data: user, isLoading } = useGetCurrentUser()
 
@@ -106,6 +126,7 @@ function Router() {
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/assets" component={() => <ProtectedRoute component={Assets} />} />
       <Route path="/member/documents" component={() => <ProtectedRoute component={MembersDocumentsPage} />} />
+      <Route path="/assets" component={() => <ProtectedRoute component={Assets} />} />
 
       {/* Public Portal — /public/* */}
       <Route path="/public" component={PublicPortal} />
@@ -131,7 +152,7 @@ function Router() {
       <Route path="/risk" component={() => <ProtectedRoute component={Risk} adminOnly />} />
       <Route path="/settlements" component={() => <ProtectedRoute component={Settlements} adminOnly />} />
 
-      <Route component={NotFound} />
+      <Route component={RoleRedirect} />
     </Switch>
   );
 }

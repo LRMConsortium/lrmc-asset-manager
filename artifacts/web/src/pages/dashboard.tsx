@@ -20,9 +20,11 @@ export default function Dashboard() {
     return <Redirect href="/login" />
   }
 
+  const isAdmin = user.role === "admin" || user.role === "founder"
+
   return (
-    <AppLayout>
-      {user.role === "admin" ? <DashboardAdmin /> : <DashboardMember />}
+    <AppLayout mode={isAdmin ? "admin" : "member"}>
+      {isAdmin ? <DashboardAdmin /> : <DashboardMember />}
     </AppLayout>
   )
 }

@@ -27,7 +27,45 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useState, useRef, useEffect } from "react"
 import { ChevronUp } from "lucide-react"
 
-export function AppLayout({ children }: { children: React.ReactNode }) {
+export type AppLayoutMode = "member" | "admin" | "public"
+
+/* ── Per-mode design tokens ─────────────────────────────────────────────── */
+const THEMES: Record<AppLayoutMode, {
+  sidebarBg: string; sidebarBorder: string; headerBg: string;
+  brandColor: string; brandMuted: string;
+  navActive: string; navActiveText: string; navHover: string; navHoverText: string;
+  navText: string; sectionLabel: string; userBg: string;
+}> = {
+  member: {
+    sidebarBg: "bg-card", sidebarBorder: "border-r", headerBg: "bg-card",
+    brandColor: "text-primary", brandMuted: "text-muted-foreground",
+    navActive: "bg-primary text-primary-foreground shadow-sm",
+    navActiveText: "text-primary-foreground",
+    navHover: "hover:bg-muted hover:text-foreground",
+    navHoverText: "group-hover:text-foreground",
+    navText: "text-muted-foreground", sectionLabel: "text-muted-foreground/60",
+    userBg: "bg-muted/20",
+  },
+  admin: {
+    sidebarBg: "bg-slate-950", sidebarBorder: "border-r border-slate-800",
+    headerBg: "bg-slate-950 border-b border-slate-800",
+    brandColor: "text-amber-400", brandMuted: "text-slate-400",
+    navActive: "bg-amber-500/15 text-amber-300",
+    navActiveText: "text-amber-300",
+    navHover: "hover:bg-slate-800 hover:text-slate-100",
+    navHoverText: "group-hover:text-slate-100",
+    navText: "text-slate-400", sectionLabel: "text-slate-600",
+    userBg: "bg-slate-900/60",
+  },
+  public: {
+    sidebarBg: "", sidebarBorder: "", headerBg: "bg-card border-b",
+    brandColor: "text-primary", brandMuted: "text-muted-foreground",
+    navActive: "", navActiveText: "", navHover: "", navHoverText: "",
+    navText: "", sectionLabel: "", userBg: "",
+  },
+}
+
+export function AppLayout({ children, mode = "member" }: { children: React.ReactNode; mode?: AppLayoutMode }) {
   const { data: user } = useGetCurrentUser()
   const logout = useLogout()
   const [location, setLocation] = useLocation()
@@ -36,6 +74,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: membership, isLoading: membershipLoading } = useGetMyMembership({
     query: { queryKey: getGetMyMembershipQueryKey(), retry: false },
   })
+  const theme = THEMES[mode]
 
   const [showScrollTop, setShowScrollTop] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
@@ -65,7 +104,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!user) return null
 
-  const isAdmin = user.role === "admin"
+  const isAdmin = user.role === "admin" || user.role === "founder"
 
   // Members must pay the membership fee and pass KYC review before getting
   // full access to the member's area. The /memberships page itself is
@@ -76,6 +115,25 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (needsPayment && !onMembershipsPage) {
     return <Redirect href="/memberships" />
+  }
+
+  // Public mode: no sidebar, just a thin header wrapping children
+  if (mode === "public") {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <header className={cn("flex items-center justify-between px-6 py-3", theme.headerBg)}>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className={cn("h-5 w-5", theme.brandColor)} />
+            <span className={cn("font-serif font-bold text-base tracking-tight", theme.brandColor)}>LRMC</span>
+          </div>
+        </header>
+        <main className="flex-1 bg-background/50">
+          <div className="max-w-6xl mx-auto p-4 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {children}
+          </div>
+        </main>
+      </div>
+    )
   }
 
   const navItems = [
@@ -110,28 +168,31 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       {/* Mobile Header */}
-      <header className="md:hidden flex items-center justify-between p-4 border-b bg-card">
+      <header className={cn("md:hidden flex items-center justify-between p-4", theme.headerBg)}>
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-6 w-6 text-primary" />
-          <span className="font-serif font-bold text-lg tracking-tight text-primary">LRMC</span>
+          <ShieldCheck className={cn("h-6 w-6", theme.brandColor)} />
+          <span className={cn("font-serif font-bold text-lg tracking-tight", theme.brandColor)}>LRMC</span>
         </div>
         <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)}>
-          <Menu className="h-5 w-5" />
+          <Menu className={cn("h-5 w-5", theme.navText)} />
         </Button>
       </header>
 
       {/* Sidebar */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r flex flex-col transition-transform duration-300 ease-in-out md:relative md:translate-x-0",
+        "fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform duration-300 ease-in-out md:relative md:translate-x-0",
+        theme.sidebarBg, theme.sidebarBorder,
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       )}>
-        <div className="p-6 flex items-center gap-3 border-b border-border/50">
-          <div className="bg-primary/10 p-2 rounded-lg">
-            <ShieldCheck className="h-6 w-6 text-primary" />
+        <div className={cn("p-6 flex items-center gap-3", mode === "admin" ? "border-b border-slate-800" : "border-b border-border/50")}>
+          <div className={cn("p-2 rounded-lg", mode === "admin" ? "bg-amber-500/10" : "bg-primary/10")}>
+            <ShieldCheck className={cn("h-6 w-6", theme.brandColor)} />
           </div>
           <div>
-            <h1 className="font-serif font-bold text-xl tracking-tight text-primary leading-none">LRMC</h1>
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mt-1">Consortium</p>
+            <h1 className={cn("font-serif font-bold text-xl tracking-tight leading-none", theme.brandColor)}>LRMC</h1>
+            <p className={cn("text-[10px] uppercase tracking-wider font-semibold mt-1", theme.brandMuted)}>
+              {mode === "admin" ? "Administration" : "Consortium"}
+            </p>
           </div>
         </div>
 
@@ -139,22 +200,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           {navItems.map((item) => (
             <div key={item.href}>
               {'section' in item && item.section && (
-                <p className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 select-none">
+                <p className={cn("px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest select-none", theme.sectionLabel)}>
                   {item.section}
                 </p>
               )}
-              <NavItem {...item} onClick={() => setSidebarOpen(false)} />
+              <NavItem {...item} theme={theme} onClick={() => setSidebarOpen(false)} />
             </div>
           ))}
         </nav>
 
-        <div className="p-4 border-t border-border/50 bg-muted/20">
+        <div className={cn("p-4", mode === "admin" ? "border-t border-slate-800 bg-slate-900/40" : "border-t border-border/50 bg-muted/20")}>
           <div className="flex items-center justify-between mb-4">
             <div className="overflow-hidden">
-              <p className="text-sm font-semibold truncate text-foreground">{user.fullName}</p>
-              <p className="text-xs text-muted-foreground capitalize">{user.role}</p>
+              <p className={cn("text-sm font-semibold truncate", mode === "admin" ? "text-slate-100" : "text-foreground")}>{user.fullName}</p>
+              <p className={cn("text-xs capitalize", theme.brandMuted)}>{user.role}</p>
             </div>
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="shrink-0 text-muted-foreground hover:text-destructive">
+            <Button variant="ghost" size="icon" onClick={handleLogout} className={cn("shrink-0 hover:text-destructive", theme.navText)}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
@@ -205,18 +266,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   )
 }
 
-function NavItem({ href, label, icon: Icon, onClick }: { href: string, label: string, icon: any, onClick: () => void }) {
+function NavItem({ href, label, icon: Icon, theme, onClick }: {
+  href: string; label: string; icon: any;
+  theme: (typeof THEMES)[AppLayoutMode]; onClick: () => void
+}) {
   const [location] = useLocation()
   const isActive = location === href || location.startsWith(href + '/')
 
   return (
     <Link href={href} className={cn(
       "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 group",
-      isActive 
-        ? "bg-primary text-primary-foreground shadow-sm" 
-        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+      isActive ? theme.navActive : cn(theme.navText, theme.navHover)
     )} onClick={onClick}>
-      <Icon className={cn("h-4 w-4", isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground")} />
+      <Icon className={cn("h-4 w-4", isActive ? theme.navActiveText : cn(theme.navText, theme.navHoverText))} />
       {label}
     </Link>
   )

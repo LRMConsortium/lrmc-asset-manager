@@ -1,0 +1,164 @@
+1. App shell: one place that knows all routes
+In src/App.tsx, your goal is:
+
+Wrap everything in a router
+
+Define routes for all zones
+
+Redirect after login based on role
+
+At a minimum:
+
+tsx
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Login from "./pages/Login";
+import PublicHome from "./pages/public/Home";
+import MembersDashboard from "./pages/members/Dashboard";
+import BackofficeDashboard from "./pages/backoffice/Dashboard";
+import AdminDashboard from "./pages/admin/Dashboard";
+import HQDashboard from "./pages/hq/Dashboard";
+import FounderCommandCentre from "./pages/hq/founder/FounderCommandCentre";
+
+function App() {
+  const role = localStorage.getItem("role"); // or your auth store
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public */}
+        <Route path="/" element={<PublicHome />} />
+        <Route path="/login" element={<Login />} />
+
+        {/* Members */}
+        <Route path="/members/dashboard" element={<MembersDashboard />} />
+
+        {/* Backoffice */}
+        <Route path="/backoffice/dashboard" element={<BackofficeDashboard />} />
+
+        {/* Admin */}
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/hq" element={<HQDashboard />} />
+
+        {/* FCC */}
+        <Route path="/hq/founder" element={<FounderCommandCentre />} />
+
+        {/* Default redirect */}
+        <Route
+          path="*"
+          element={
+            role === "founder" || role === "admin"
+              ? <Navigate to="/admin/dashboard" />
+              : role === "staff"
+              ? <Navigate to="/backoffice/dashboard" />
+              : role === "member"
+              ? <Navigate to="/members/dashboard" />
+              : <Navigate to="/login" />
+          }
+        />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+This alone makes the whole platform addressable.
+
+2. Layout: one frame, three themes (Hybrid)
+Create a simple layout component, e.g. src/layouts/AppLayout.tsx:
+
+Header: logo, title, user role
+
+Sidebar: links based on role
+
+Main: renders children
+
+Then wrap dashboards in it:
+
+tsx
+import AppLayout from "../../layouts/AppLayout";
+
+export default function AdminDashboard() {
+  return (
+    <AppLayout mode="admin">
+      {/* admin cards, links, HQ access, etc. */}
+    </AppLayout>
+  );
+}
+Use mode="founder" | "admin" | "staff" | "member" | "public" to switch:
+
+dark institutional for founder/HQ/FCC
+
+slate for admin/backoffice
+
+light modern for members/public
+
+You can start with simple CSS classes and refine later.
+
+3. FCC crest: the door to everything
+In AdminDashboard:
+
+tsx
+import { useNavigate } from "react-router-dom";
+
+export default function AdminDashboard() {
+  const navigate = useNavigate();
+  const role = localStorage.getItem("role");
+
+  return (
+    <>
+      {/* admin content here */}
+
+      {role === "founder" && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: 24,
+            right: 24,
+            cursor: "pointer",
+            fontSize: 32,
+            color: "#D4AF37",
+          }}
+          onClick={() => navigate("/hq/founder")}
+        >
+          ⬡
+        </div>
+      )}
+    </>
+  );
+}
+That’s your private elevator into the 15‑section FCC you’ve already built.
+
+4. Make it visible, then deepen it
+Concrete sequence for you now:
+
+Create stub pages for:
+
+public/Home
+
+members/Dashboard
+
+backoffice/Dashboard
+
+admin/Dashboard
+
+hq/Dashboard
+
+Wire App.tsx exactly like above.
+
+Add AppLayout and wrap dashboards.
+
+Add the ⬡ crest to AdminDashboard.
+
+Hit Run in Replit and log in as Founder.
+
+You should be able to:
+
+land on AdminDashboard
+
+see the crest
+
+click into FCC
+
+see all the engines you’ve already defined
+
+From there, we can refine the look, add cards, tables, and real data—but this gets you out of the blank‑page trap and into a living platform.
