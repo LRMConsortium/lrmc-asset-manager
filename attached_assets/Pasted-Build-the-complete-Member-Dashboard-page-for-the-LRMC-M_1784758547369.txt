@@ -1,0 +1,89 @@
+Build the complete Member Dashboard page for the LRMC Member Portal.
+
+FILE:
+member/src/pages/MemberDashboardPage.tsx
+
+REQUIREMENTS:
+
+1. LAYOUT
+- Wrap in existing Member layout (e.g., <MemberLayout> or AppLayout equivalent for members).
+- Top header:
+  - Title: "Client Dashboard"
+  - Subtitle: "Welcome to your LRMC Member Portal."
+- Use a 2–3 column responsive grid for cards.
+
+2. DATA SECTIONS (CARDS)
+Create cards for:
+
+- Membership Status
+  - Show: membership status (active/pending/suspended), join date, membership ID.
+  - Badge for status (green for active, amber for pending, red for suspended).
+
+- Payments & Dues
+  - Show: last payment amount + date.
+  - Show: next due date (if any).
+  - Link/button: "View full payment history".
+
+- KYC & Documents
+  - Show: overall KYC status (approved/pending/rejected).
+  - Show: count of submitted documents vs required.
+  - Link/button: "Go to Documents HQ".
+
+- Ususu Participation
+  - Show: current cycle name (if any), contribution amount, next contribution date.
+  - Show: total contributed in current cycle.
+  - Link/button: "View Ususu details".
+
+- Contact & Support
+  - Show: assigned HQ region (if any).
+  - Show: support email and WhatsApp/phone placeholder.
+  - Button: "Contact Support".
+
+3. DATA SOURCE
+- Fetch a single member summary endpoint:
+  - GET /api/member/summary
+- Expected JSON shape (you can adapt to actual schema):
+  {
+    "membership": {
+      "status": "active",
+      "memberId": "LRMC-0001",
+      "joinedAt": "...",
+    },
+    "payments": {
+      "lastPaymentAmount": 1000,
+      "lastPaymentDate": "...",
+      "nextDueDate": "...",
+    },
+    "kyc": {
+      "status": "approved",
+      "submittedCount": 7,
+      "requiredCount": 9
+    },
+    "ususu": {
+      "cycleName": "Banjul Housing Pool",
+      "contributionAmount": 500,
+      "nextContributionDate": "...",
+      "totalContributed": 2500
+    },
+    "support": {
+      "region": "Greater Banjul Area",
+      "email": "hq@africalrmc.com",
+      "phone": "+220 000 0000"
+    }
+  }
+
+4. UX DETAILS
+- Use existing Card, Badge, Button components from the design system.
+- Show skeleton/loading states while fetching.
+- Show a simple error message if the summary fails to load.
+- Make all buttons navigational:
+  - "View full payment history" → /member/finance
+  - "Go to Documents HQ" → /member/documents
+  - "View Ususu details" → /member/ususu
+  - "Contact Support" → /member/support (or mailto link if route not ready).
+
+OUTPUT:
+- Fully implemented MemberDashboardPage.tsx
+- Wired to /member/dashboard route.
+- Uses real data from /api/member/summary.
+- Responsive layout that looks good on mobile and desktop.

@@ -5,6 +5,8 @@
  */
 
 import { Router } from "express";
+import { eq } from "drizzle-orm";
+import { db, membershipsTable, proofOfStayTable } from "@workspace/db";
 import { requireMember } from "../middlewares/auth";
 import { logger } from "../lib/logger";
 
@@ -22,6 +24,59 @@ function auditLog(req: Parameters<typeof router.get>[1] extends (req: infer R, .
     `Member accessed portal section: ${section}`,
   );
 }
+
+// Member summary — single endpoint powering the dashboard
+router.get("/member/summary", requireMember, async (req, res): Promise<void> => {
+  auditLog(req, "summary");
+  const userId = req.session.userId!;
+
+  const [membership] = await db
+    .select()
+    .from(membershipsTable)
+    .where(eq(membershipsTable.userId, userId));
+
+  const documents = membership
+    ? await db
+        .select()
+        .from(proofOfStayTable)
+        .where(eq(proofOfStayTable.userId, userId))
+    : [];
+
+  const submittedCount = documents.length;
+  const requiredCount = 9;
+
+  res.json({
+    membership: membership
+      ? {
+          status: membership.status,
+          paymentStatus: membership.paymentStatus,
+          memberId: `LRMC-${String(membership.id).padStart(4, "0")}`,
+          joinedAt: membership.createdAt,
+          type: membership.type,
+        }
+      : null,
+    payments: membership
+      ? {
+          lastPaymentAmount: membership.feePaidCents / 100,
+          lastPaymentDate: membership.createdAt,
+          nextDueDate: null,
+        }
+      : null,
+    kyc: membership
+      ? {
+          status: membership.kycStatus,
+          submittedCount,
+          requiredCount,
+        }
+      : null,
+    ususu: null,
+    support: {
+      region: "Greater Banjul Area",
+      email: "hq@africalrmc.com",
+      phone: "+220 000 0000",
+    },
+  });
+});
 
 // Portal root — member dashboard
 router.get("/members/portal", requireMember, (req, res) => {

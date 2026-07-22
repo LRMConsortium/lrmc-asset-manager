@@ -1,34 +1,123 @@
+import { useEffect, useState } from "react"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { useGetCurrentUser } from "@workspace/api-client-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Link } from "wouter"
-import { MembershipStatusBadge } from "@/components/members/MembershipStatusBadge"
 import {
-  Home, FileText, Store, ShieldCheck, ArrowRight,
-  Building2, Clock, CheckCircle2, Bell, Wallet, Users,
+  ShieldCheck, CreditCard, FileText, Users, Headphones,
+  ArrowRight, Loader2, AlertCircle,
 } from "lucide-react"
 
-const QUICK_ACTIONS = [
-  { href: "/members/residency",  label: "My Residency",  sub: "View status & timeline",  icon: Home },
-  { href: "/members/housing",    label: "Housing",        sub: "Properties & rentals",    icon: Building2 },
-  { href: "/members/marketplace",label: "Marketplace",   sub: "Browse & list items",     icon: Store },
-  { href: "/members/documents",  label: "Documents",     sub: "Submit & track files",    icon: FileText },
-]
+// ── types ────────────────────────────────────────────────────────────────────
 
-const ACTIVITY = [
-  { id: 1, text: "Residency application received",     time: "2 days ago",  icon: CheckCircle2, cls: "text-emerald-500" },
-  { id: 2, text: "KYC document submitted for review",  time: "3 days ago",  icon: Clock,        cls: "text-amber-500" },
-  { id: 3, text: "Membership fee payment confirmed",   time: "5 days ago",  icon: CheckCircle2, cls: "text-emerald-500" },
-  { id: 4, text: "Account created & email verified",   time: "6 days ago",  icon: ShieldCheck,  cls: "text-primary" },
-]
+interface MemberSummary {
+  membership: {
+    status: string
+    paymentStatus: string
+    memberId: string
+    joinedAt: string
+    type: string
+  } | null
+  payments: {
+    lastPaymentAmount: number
+    lastPaymentDate: string
+    nextDueDate: string | null
+  } | null
+  kyc: {
+    status: string
+    submittedCount: number
+    requiredCount: number
+  } | null
+  ususu: {
+    cycleName: string
+    contributionAmount: number
+    nextContributionDate: string | null
+    totalContributed: number
+  } | null
+  support: {
+    region: string
+    email: string
+    phone: string
+  }
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+function fmt(date: string | null | undefined) {
+  if (!date) return "—"
+  return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+}
+
+function fmtAmount(cents: number) {
+  if (!cents) return "—"
+  return `GMD ${cents.toLocaleString()}`
+}
+
+function membershipStatusVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
+  if (status === "active") return "default"
+  if (status === "pending") return "secondary"
+  return "destructive"
+}
+
+function kycLabel(status: string) {
+  const map: Record<string, string> = {
+    approved: "Approved",
+    pending: "Under Review",
+    not_submitted: "Not Submitted",
+    rejected: "Rejected",
+  }
+  return map[status] ?? status
+}
+
+function kycVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
+  if (status === "approved") return "default"
+  if (status === "pending") return "secondary"
+  if (status === "rejected") return "destructive"
+  return "outline"
+}
+
+// ── skeleton ─────────────────────────────────────────────────────────────────
+
+function SkeletonCard() {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="h-4 w-32 bg-muted rounded animate-pulse" />
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <div className="h-5 w-24 bg-muted rounded animate-pulse" />
+        <div className="h-4 w-40 bg-muted rounded animate-pulse" />
+        <div className="h-4 w-28 bg-muted rounded animate-pulse" />
+      </CardContent>
+    </Card>
+  )
+}
+
+// ── page ─────────────────────────────────────────────────────────────────────
 
 export default function MembersDashboard() {
   const { data: user } = useGetCurrentUser()
+  const [summary, setSummary] = useState<MemberSummary | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch("/api/member/summary", { credentials: "include" })
+      .then((r) => {
+        if (!r.ok) throw new Error(`${r.status}`)
+        return r.json()
+      })
+      .then((d) => setSummary(d))
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [])
 
   return (
     <AppLayout mode="member">
       <div className="space-y-8">
+
         {/* Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-xl bg-primary text-primary-foreground relative overflow-hidden">
           <div className="absolute -right-10 -top-10 opacity-10">
@@ -36,136 +125,197 @@ export default function MembersDashboard() {
           </div>
           <div className="relative z-10">
             <h1 className="text-2xl md:text-3xl font-serif font-bold">
-              Welcome{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
+              Client Dashboard
             </h1>
-            <p className="text-primary-foreground/80 mt-1">Your LRMC Members Portal</p>
-          </div>
-          <div className="relative z-10 flex items-center gap-3">
-            <MembershipStatusBadge
-              status="active"
-              tier="basic"
-              size="md"
-              className="bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground"
-            />
-          </div>
-        </div>
-
-        {/* Notice banner */}
-        <div className="flex items-start gap-3 rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm">
-          <Bell className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-amber-900 dark:text-amber-200">Residency application in progress</p>
-            <p className="text-amber-800/80 dark:text-amber-200/70">
-              Your host has been matched. Please check the{" "}
-              <Link href="/members/residency" className="underline underline-offset-2">Residency</Link>{" "}
-              page to review and sign your rental agreement.
+            <p className="text-primary-foreground/80 mt-1">
+              Welcome{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}. Your LRMC Member Portal.
             </p>
           </div>
-        </div>
-
-        {/* Financial Overview */}
-        <div>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Financial Overview</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="border-primary/20 bg-primary/5">
-              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-4 px-4">
-                <CardTitle className="text-xs font-medium text-muted-foreground">Finance Balance</CardTitle>
-                <Wallet className="h-4 w-4 text-primary" />
-              </CardHeader>
-              <CardContent className="px-4 pb-4">
-                <p className="text-2xl font-bold text-primary">0.00 GMD</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  <Link href="/members/finance" className="underline underline-offset-2 hover:text-primary transition-colors">
-                    View transactions →
-                  </Link>
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border-emerald-500/20 bg-emerald-500/5">
-              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-4 px-4">
-                <CardTitle className="text-xs font-medium text-muted-foreground">Ususu Balance</CardTitle>
-                <Users className="h-4 w-4 text-emerald-600" />
-              </CardHeader>
-              <CardContent className="px-4 pb-4">
-                <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">0.00 GMD</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  <Link href="/members/finance/ususu" className="underline underline-offset-2 hover:text-emerald-600 transition-colors">
-                    View Ususu group →
-                  </Link>
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Stat cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: "Residency",      value: "In Progress", sub: "Step 3 of 6",     icon: Home },
-            { label: "Properties",     value: "0",           sub: "Active listings", icon: Building2 },
-            { label: "Marketplace",    value: "0",           sub: "Your listings",   icon: Store },
-            { label: "Documents",      value: "2",           sub: "Under review",    icon: FileText },
-          ].map((s) => (
-            <Card key={s.label} className="hover:border-primary/40 transition-colors">
-              <CardHeader className="flex flex-row items-center justify-between pb-1 pt-4 px-4">
-                <CardTitle className="text-xs font-medium text-muted-foreground">{s.label}</CardTitle>
-                <s.icon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="px-4 pb-4">
-                <p className="text-xl font-bold">{s.value}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{s.sub}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Quick actions + Activity */}
-        <div className="grid md:grid-cols-5 gap-6">
-          <div className="md:col-span-3 space-y-3">
-            <h2 className="font-semibold text-sm uppercase tracking-wider text-muted-foreground">Quick Actions</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {QUICK_ACTIONS.map((a) => (
-                <Link key={a.href} href={a.href}>
-                  <Button variant="outline" className="w-full h-auto py-4 justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-primary/10 p-1.5 rounded-md">
-                        <a.icon className="h-4 w-4 text-primary" />
-                      </div>
-                      <div className="text-left">
-                        <p className="font-semibold text-sm">{a.label}</p>
-                        <p className="text-xs text-muted-foreground font-normal">{a.sub}</p>
-                      </div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                  </Button>
-                </Link>
-              ))}
+          {summary?.membership && (
+            <div className="relative z-10">
+              <Badge
+                variant={membershipStatusVariant(summary.membership.status)}
+                className="text-sm px-3 py-1 capitalize bg-primary-foreground/15 border-primary-foreground/25 text-primary-foreground"
+              >
+                {summary.membership.status}
+              </Badge>
             </div>
-            <Link href="/members/profile">
-              <Button variant="ghost" size="sm" className="w-full gap-2 mt-1 text-muted-foreground">
-                <ShieldCheck className="h-4 w-4" /> View your profile
-              </Button>
-            </Link>
-          </div>
+          )}
+        </div>
 
-          <div className="md:col-span-2">
+        {/* Error */}
+        {error && (
+          <div className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Could not load your dashboard data. Please refresh the page.</span>
+          </div>
+        )}
+
+        {/* Cards grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+          {/* 1 — Membership Status */}
+          {loading ? <SkeletonCard /> : (
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold">Recent Activity</CardTitle>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-semibold">Membership Status</CardTitle>
+                <ShieldCheck className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
-              <CardContent className="space-y-3">
-                {ACTIVITY.map((a) => (
-                  <div key={a.id} className="flex items-start gap-2.5">
-                    <a.icon className={`h-4 w-4 shrink-0 mt-0.5 ${a.cls}`} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-foreground leading-snug">{a.text}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{a.time}</p>
+              <CardContent className="space-y-2">
+                {summary?.membership ? (
+                  <>
+                    <Badge variant={membershipStatusVariant(summary.membership.status)} className="capitalize">
+                      {summary.membership.status}
+                    </Badge>
+                    <div className="text-xs text-muted-foreground space-y-1 pt-1">
+                      <p><span className="font-medium text-foreground">ID:</span> {summary.membership.memberId}</p>
+                      <p><span className="font-medium text-foreground">Joined:</span> {fmt(summary.membership.joinedAt)}</p>
+                      <p><span className="font-medium text-foreground">Type:</span> {summary.membership.type.replace(/_/g, " ")}</p>
                     </div>
-                  </div>
-                ))}
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No membership record found.</p>
+                )}
               </CardContent>
             </Card>
-          </div>
+          )}
+
+          {/* 2 — Payments & Dues */}
+          {loading ? <SkeletonCard /> : (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-semibold">Payments & Dues</CardTitle>
+                <CreditCard className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {summary?.payments ? (
+                  <>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p>
+                        <span className="font-medium text-foreground">Last payment:</span>{" "}
+                        {fmtAmount(summary.payments.lastPaymentAmount)} on {fmt(summary.payments.lastPaymentDate)}
+                      </p>
+                      <p>
+                        <span className="font-medium text-foreground">Next due:</span>{" "}
+                        {summary.payments.nextDueDate ? fmt(summary.payments.nextDueDate) : "—"}
+                      </p>
+                    </div>
+                    <Link href="/members/finance">
+                      <Button variant="outline" size="sm" className="mt-2 w-full gap-2">
+                        View full payment history <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No payment records.</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* 3 — KYC & Documents */}
+          {loading ? <SkeletonCard /> : (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-semibold">KYC & Documents</CardTitle>
+                <FileText className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {summary?.kyc ? (
+                  <>
+                    <Badge variant={kycVariant(summary.kyc.status)}>
+                      {kycLabel(summary.kyc.status)}
+                    </Badge>
+                    <p className="text-xs text-muted-foreground pt-1">
+                      <span className="font-medium text-foreground">Documents:</span>{" "}
+                      {summary.kyc.submittedCount} of {summary.kyc.requiredCount} submitted
+                    </p>
+                    <Link href="/members/documents">
+                      <Button variant="outline" size="sm" className="mt-2 w-full gap-2">
+                        Go to Documents HQ <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">KYC not started.</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* 4 — Ususu Participation */}
+          {loading ? <SkeletonCard /> : (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-semibold">Ususu Participation</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {summary?.ususu ? (
+                  <>
+                    <p className="text-sm font-medium">{summary.ususu.cycleName}</p>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p>
+                        <span className="font-medium text-foreground">Contribution:</span>{" "}
+                        GMD {summary.ususu.contributionAmount.toLocaleString()}
+                      </p>
+                      <p>
+                        <span className="font-medium text-foreground">Next date:</span>{" "}
+                        {fmt(summary.ususu.nextContributionDate)}
+                      </p>
+                      <p>
+                        <span className="font-medium text-foreground">Total contributed:</span>{" "}
+                        GMD {summary.ususu.totalContributed.toLocaleString()}
+                      </p>
+                    </div>
+                    <Link href="/members/finance/ususu">
+                      <Button variant="outline" size="sm" className="mt-2 w-full gap-2">
+                        View Ususu details <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">Not enrolled in a cycle yet.</p>
+                    <Link href="/members/finance/ususu">
+                      <Button variant="outline" size="sm" className="w-full gap-2">
+                        View Ususu details <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* 5 — Contact & Support */}
+          {loading ? <SkeletonCard /> : (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-semibold">Contact & Support</CardTitle>
+                <Headphones className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {summary?.support ? (
+                  <>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p><span className="font-medium text-foreground">Region:</span> {summary.support.region}</p>
+                      <p><span className="font-medium text-foreground">Email:</span> {summary.support.email}</p>
+                      <p><span className="font-medium text-foreground">WhatsApp:</span> {summary.support.phone}</p>
+                    </div>
+                    <a href={`mailto:${summary.support.email}`}>
+                      <Button variant="outline" size="sm" className="mt-2 w-full gap-2">
+                        Contact Support <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </a>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Support info unavailable.</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
         </div>
       </div>
     </AppLayout>
