@@ -1,0 +1,115 @@
+Here’s the exact content your browser delivered:
+
+404 Not Found   
+The resource requested could not be found on this server!   
+Proudly powered by LiteSpeed Web Server (Hosterlo)
+
+This tells us everything we need to know.
+
+🚨 Why you’re getting 404 on africalrmc.com/hq
+Because africalrmc.com is still pointing to Hosterlo, and Hosterlo is serving:
+
+No LRMC system
+
+No backend
+
+No files
+
+No routes
+
+No /hq directory
+
+No Replit deployment
+
+So when you request:
+
+https://africalrmc.com/hq
+Hosterlo responds:
+
+“There is no /hq folder here.”
+
+That’s exactly what a LiteSpeed 404 looks like — and your tab confirms it.
+
+🧠 What this means technically
+Your LRMC HQ system is deployed on Replit, not Hosterlo.
+
+But your domain africalrmc.com is still connected to Hosterlo, not Replit.
+
+So:
+
+africalrmc.com → Hosterlo (empty server)
+
+africalrmc.com/hq → 404 Not Found
+
+africalrmc.com/hq/founder → 404 Not Found
+
+Republishing on Replit does not fix DNS.
+
+Republishing on Replit does not move the domain.
+
+Republishing on Replit does not affect Hosterlo.
+
+🔥 The root cause
+Your LRMC HQ system is live on Replit, but your domain is pointing to the wrong server.
+
+Until DNS is corrected:
+
+/hq will never load
+
+/hq/founder will never load
+
+Your admin system will never load
+
+Your staff portal will never load
+
+Your API gateway will never load
+
+🛠️ The fix (this is the ONLY fix)
+You must update africalrmc.com DNS in Hosterlo → cPanel → Zone Editor.
+
+STEP 1 — Delete the wrong records
+Remove:
+
+All A records pointing to Hosterlo IP
+
+All AAAA records
+
+Any default “Index of /” routing
+
+STEP 2 — Add the correct Replit records
+A Record
+Code
+Name: @
+Type: A
+Value: [YOUR REPLIT DEPLOYMENT IP]
+TTL: 300
+CNAME Record
+Code
+Name: www
+Type: CNAME
+Value: [YOUR REPLIT DEPLOYMENT URL]
+TTL: 300
+Once this is done:
+
+africalrmc.com → Replit
+
+www.africalrmc.com → Replit
+
+africalrmc.com/hq → your HQ system
+
+africalrmc.com/hq/founder → your founder page
+
+Everything will go live instantly.
+
+📌 Summary
+Your active tab proves:
+
+The server responding is LiteSpeed (Hosterlo)
+
+The domain is not connected to Replit
+
+/hq does not exist on Hosterlo
+
+That’s why you get 404 Not Found
+
+Fixing DNS will solve everything.
