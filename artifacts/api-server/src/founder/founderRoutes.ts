@@ -801,11 +801,14 @@ export function mountFounderEngineRoutes(router: Router): void {
       const ok = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
       if (!ok) { res.status(401).json({ error: "Current password is incorrect." }); return; }
       const hash = await bcrypt.hash(parsed.data.newPassword, 12);
-      await db.update(usersTable)
+      const [updated] = await db.update(usersTable)
         .set({ passwordHash: hash, sessionVersion: sql`${usersTable.sessionVersion} + 1` })
-        .where(eq(usersTable.id, user.id));
+        .where(eq(usersTable.id, user.id))
+        .returning({ sessionVersion: usersTable.sessionVersion });
+      // Keep the current session alive by syncing the new sessionVersion into it
+      req.session.sessionVersion = updated.sessionVersion;
       audit(req, "profile.change-password", { severity: "high" });
-      res.json({ message: "Password changed. Please log in again." });
+      res.json({ message: "Password changed successfully." });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
 
