@@ -985,7 +985,7 @@ export function mountFounderEngineRoutes(router: Router): void {
            WHERE m.user_id NOT IN (
              SELECT id FROM users WHERE email IN (${PRESERVED_LIST})
            ))                                                   AS test_memberships,
-          (SELECT COUNT(*) FROM sessions s
+          (SELECT COUNT(*) FROM auth_tokens s
            WHERE s.user_id NOT IN (
              SELECT id FROM users WHERE email IN (${PRESERVED_LIST})
            ))                                                   AS test_sessions,
