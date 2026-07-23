@@ -1,0 +1,219 @@
+
+Name	TTL	Type	Record	Actions
+africalrmc.com.	14400	A	
+95.217.198.242
+ 
+africalrmc.com.	14400	MX	
+Priority: 10
+Destination: africalrmc.com
+ 
+mail.africalrmc.com.	14400	CNAME	
+africalrmc.com
+ 
+www.africalrmc.com.	14400	CNAME	
+africalrmc.com
+ 
+ftp.africalrmc.com.	14400	CNAME	
+africalrmc.com
+ 
+webdisk.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_caldavs._tcp.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2080
+Target: africalrmc.com
+ 
+_caldavs._tcp.africalrmc.com.	14400	TXT	
+path=/
+ 
+_carddavs._tcp.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2080
+Target: africalrmc.com
+ 
+_carddavs._tcp.africalrmc.com.	14400	TXT	
+path=/
+ 
+cpcontacts.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_caldav._tcp.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2079
+Target: africalrmc.com
+ 
+_caldav._tcp.africalrmc.com.	14400	TXT	
+path=/
+ 
+autoconfig.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+cpanel.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_autodiscover._tcp.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 443
+Target: cpanelemaildiscovery.cpanel.net
+ 
+autodiscover.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_carddav._tcp.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2079
+Target: africalrmc.com
+ 
+_carddav._tcp.africalrmc.com.	14400	TXT	
+path=/
+ 
+cpcalendars.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+whm.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+webmail.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+default._domainkey.africalrmc.com.	14400	TXT	
+v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkxUGzdGvacfdgotvfq5EJsJZfgXlO1zq764YWDxXyksLdkyDNiqPZPGvxinQ4MvPClOBLEGffGrQ66eoY8xQkLKJ8QTnJGoNDpr1shwaKPgu2VL4uiZjIHQyEXgcON2waNQvhBhQod6dIGvACyVjfH+5143+Rz9SAGlS5fsO6bYhNzgev0g+HlZbmkq0odI4q
+PyQTBq27mbJjkBdSe6KWdI+Vm6FDG3YrebJLrGPkfUoLgaHwL60kvCDB16yndfDcKHEL117OyyRs2joy1p/leHPXe4mdScC0Y5Yh+5nfsnwFnkfL8iuZyhTx5xR+plvqX+q0llBKG0jHgN7mJnHRwIDAQAB;
+ 
+africalrmc.com.	14400	TXT	
+v=spf1 +a +mx +ip4:95.217.198.242 include:spf-c.mailbaby.net ~all
+ 
+_dmarc.africalrmc.com.	14400	TXT	
+v=DMARC1; p=none;
+ 
+_cpanel-dcv-test-record.africalrmc.com.	14400	TXT	
+_cpanel-dcv-test-record=K5T0gP1dowwfNetrJkSRziPau38jdEOwFTCPnm05qBfydaXKzHlqi2RoyxlZYzOw
+ 
+_acme-challenge.africalrmc.com.	14400	TXT	
+1IO_onG1yoUs_HXLcPsb0np48JRyDRnS4J3mkFw8FDY
+ 
+no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+www.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+default._domainkey.no-reply.africalrmc.com.	14400	TXT	
+v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyt2RTIv8TjZkg/rst0eOOuTryhaRmeluT1EhBPCuMkUl2/52aEawjG1zRN/CCpLTeGkureUzVzUofclOhBvQqJCZTfeIzvBuGlJd5WqFwVefSpg50/QsfVy9/wIJE+vl6LPTmjrkarqFwQmjKdDTLxypTzg2EU28sWTBUBR/I52XIvGf9NTnJsskiLc84Thvy
+OTJm0dOsbE6cMoSGXLDGPp0DIB4VAoZ1CGGfw9GMXVBw9nqVSxNF8vQHyFotvJlqpxGyjbBMWjdJDoLR0NBk2waWuh0MFKjsVUT0G6NfBx4lMX4SpYt29hmZ4NLk0KwrOb1MwURCvA4LLT9BM9CZQIDAQAB;
+ 
+no-reply.africalrmc.com.	14400	TXT	
+v=spf1 +a +mx +ip4:95.217.198.242 include:spf-c.mailbaby.net ~all
+ 
+_caldavs._tcp.no-reply.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2080
+Target: no-reply.africalrmc.com
+ 
+_caldavs._tcp.no-reply.africalrmc.com.	14400	TXT	
+path=/
+ 
+cpcalendars.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+whm.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_carddav._tcp.no-reply.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2079
+Target: no-reply.africalrmc.com
+ 
+_carddav._tcp.no-reply.africalrmc.com.	14400	TXT	
+path=/
+ 
+autoconfig.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+webmail.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_caldav._tcp.no-reply.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2079
+Target: no-reply.africalrmc.com
+ 
+_caldav._tcp.no-reply.africalrmc.com.	14400	TXT	
+path=/
+ 
+cpanel.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+webdisk.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_carddavs._tcp.no-reply.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 2080
+Target: no-reply.africalrmc.com
+ 
+_carddavs._tcp.no-reply.africalrmc.com.	14400	TXT	
+path=/
+ 
+cpcontacts.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_autodiscover._tcp.no-reply.africalrmc.com.	14400	SRV	
+Priority: 0
+Weight: 0
+Port: 443
+Target: cpanelemaildiscovery.cpanel.net
+ 
+autodiscover.no-reply.africalrmc.com.	14400	A	
+95.217.198.242
+ 
+_acme-challenge.no-reply.africalrmc.com.	14400	TXT	
+mI3mf4rhgDQj9nQbDF6RAwU8Qtjur0PicVQYsaZBlUc
+ 
+resend._domainkey.no-reply.africalrmc.com.	14400	TXT	
+p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC33pKu9z1SF+iKPe0c4HiZRyTeiDAzxXxWUCY3KuV4M26O0tsiZgBSw93KSqenXZPjsqFTU4fEIbmZJS79e4kWETgZjgiSs8zUm0I53FAP3kTu6xmqKEzsgZxDh0AQ7NPJ5bsOzWdtmWEVdI7LHgV8x74UOAw/mPGfZcVNQ7BatwIDAQAB
+ 
+send.no-reply.africalrmc.com.	14400	MX	
+Priority: 10
+Destination: feedback-smtp.us-east-1.amazonses.com
+ 
+send.no-reply.africalrmc.com.	14400	TXT	
+v=spf1 include:amazonses.com ~all
+ 
+resend._domainkey.africalrmc.com.	14400	TXT	
+p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDU3ekAMHVkPgo6TRPbeJxJ8xzxfaX3A8ukLiqwGA1TrllClqAWBJeks114BDEc5d16Oq0r2CkwKlC7326XvJl8M4NuJv1/Lp2EDR93IJzGIpZMyEAO0xUztIg9FYzqGNbdV2ZsJnbg1yEzThjaLvI5nkRtpxo0apFRI9b+BF5DbQIDAQAB
+ 
+send.africalrmc.com.	14400	MX	
+Priority: 10
+Destination: feedback-smtp.us-east-1.amazonses.com
+ 
+send.africalrmc.com.	14400	TXT	
+v=spf1 include:amazonses.com ~all
+ 
+em5719.africalrmc.com.	14400	CNAME	
+u110535035.wl036.sendgrid.net
+ 
+s1._domainkey.africalrmc.com.	14400	CNAME	
+s1.domainkey.u110535035.wl036.sendgrid.net
+ 
+s2._domainkey.africalrmc.com.	14400	CNAME	
+s2.domainkey.u110535035.wl036.sendgrid.net
+ 
+_dmarc.africalrmc.com.	14400	TXT	
+v=DMARC1; p=none;
+ 
+africalrmc.com.	14400	A	
+34.111.179.208
+ 
+africalrmc.com.	14400	TXT	
+replit-verify=895ec10f-59e3-412c-a934-b82ccd3b832a
