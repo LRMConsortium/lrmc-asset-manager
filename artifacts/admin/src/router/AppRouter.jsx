@@ -89,7 +89,7 @@ export default function AppRouter() {
         <Route path="/login" element={<Login />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
 
-        <Route path="/admin"     element={<ProtectedRoute allow={EXECUTIVE}><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin"     element={<Navigate to="/hq/admin" replace />} />
         <Route path="/founder"   element={<ProtectedRoute allow="founder"><FounderDashboard /></ProtectedRoute>} />
         <Route path="/executive" element={<ProtectedRoute allow={EXECUTIVE}><ExecutiveDashboard /></ProtectedRoute>} />
         <Route path="/staff"     element={<ProtectedRoute allow={STAFF_UP}><StaffDashboard /></ProtectedRoute>} />
