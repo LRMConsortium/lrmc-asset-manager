@@ -971,32 +971,31 @@ export function mountFounderEngineRoutes(router: Router): void {
     "hq@africalrmc.com",
   ];
 
+  // Inline literal for SQL — these are fixed system constants, not user input.
+  const PRESERVED_LIST = `'founder@africalrmc.com','admin@africalrmc.com','hq@africalrmc.com'`;
+
   // GET /api/founder/cleanup/preview — dry run: what would be deleted?
   router.get("/founder/cleanup/preview", requireFounder, async (req, res) => {
     try {
-      const [counts] = await db.execute(sql`
+      const rows = await db.execute(sql.raw(`
         SELECT
           (SELECT COUNT(*) FROM users
-           WHERE email NOT IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)}))
-            AS test_users,
+           WHERE email NOT IN (${PRESERVED_LIST}))             AS test_users,
           (SELECT COUNT(*) FROM memberships m
            WHERE m.user_id NOT IN (
-             SELECT id FROM users WHERE email IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)})
-           ))
-            AS test_memberships,
+             SELECT id FROM users WHERE email IN (${PRESERVED_LIST})
+           ))                                                   AS test_memberships,
           (SELECT COUNT(*) FROM sessions s
            WHERE s.user_id NOT IN (
-             SELECT id FROM users WHERE email IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)})
-           ))
-            AS test_sessions,
-          (SELECT COUNT(*) FROM treasury_transactions)  AS treasury_transactions,
-          (SELECT COUNT(*) FROM risk_events)            AS risk_events,
-          (SELECT COUNT(*) FROM internal_messages)      AS internal_messages,
+             SELECT id FROM users WHERE email IN (${PRESERVED_LIST})
+           ))                                                   AS test_sessions,
+          (SELECT COUNT(*) FROM treasury_transactions)          AS treasury_transactions,
+          (SELECT COUNT(*) FROM risk_events)                    AS risk_events,
+          (SELECT COUNT(*) FROM internal_messages)              AS internal_messages,
           (SELECT COUNT(*) FROM users
-           WHERE email IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)}))
-            AS preserved_staff
-      `);
-      res.json({ preview: counts, preservedEmails: PRESERVED_EMAILS });
+           WHERE email IN (${PRESERVED_LIST}))                  AS preserved_staff
+      `));
+      res.json({ preview: rows[0] ?? rows, preservedEmails: PRESERVED_EMAILS });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
 
@@ -1004,14 +1003,14 @@ export function mountFounderEngineRoutes(router: Router): void {
   router.post("/founder/cleanup/execute", requireFounder, async (req, res) => {
     try {
       // Delete non-staff users; CASCADE handles memberships, sessions, etc.
-      const deleted = await db.execute(sql`
+      const deleted = await db.execute(sql.raw(`
         WITH deleted AS (
           DELETE FROM users
-          WHERE email NOT IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)})
+          WHERE email NOT IN (${PRESERVED_LIST})
           RETURNING id
         )
         SELECT COUNT(*) AS deleted_users FROM deleted
-      `);
+      `));
 
       // Clear all test financial and operational records
       await db.execute(sql`DELETE FROM treasury_transactions`);
@@ -1021,7 +1020,7 @@ export function mountFounderEngineRoutes(router: Router): void {
 
       res.json({
         success: true,
-        deletedUsers: Number((deleted[0] as any).deleted_users),
+        deletedUsers: Number((deleted[0] as any)?.deleted_users ?? 0),
         message: "Test data cleared. Staff accounts and RBAC configuration preserved.",
       });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
