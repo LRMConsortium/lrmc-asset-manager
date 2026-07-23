@@ -1003,10 +1003,10 @@ export function mountFounderEngineRoutes(router: Router): void {
   router.post("/founder/cleanup/execute", requireFounder, async (req, res) => {
     try {
       // Step 1: collect non-staff user IDs
-      const nonStaffRows = await db.execute(sql.raw(`
+      const nonStaffResult = await db.execute(sql.raw(`
         SELECT id FROM users WHERE email NOT IN (${PRESERVED_LIST})
       `));
-      const nonStaffIds = (nonStaffRows as any[]).map((r: any) => r.id);
+      const nonStaffIds = (nonStaffResult.rows as any[]).map((r: any) => r.id);
       const deletedCount = nonStaffIds.length;
 
       if (nonStaffIds.length > 0) {
