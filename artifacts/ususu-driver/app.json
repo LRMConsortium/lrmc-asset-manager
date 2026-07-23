@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Ususu",
+    "slug": "ususu-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "ususu-driver",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#116B4A"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.lrmc.ususu"
+    },
+    "android": {
+      "package": "com.lrmc.ususu"
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
