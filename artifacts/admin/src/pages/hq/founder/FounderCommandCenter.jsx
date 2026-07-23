@@ -584,9 +584,10 @@ export default function FounderCommandCenter() {
         {/* ── Founder Quick Nav ─────────────────────────────────────────── */}
         <div style={{ display: "flex", gap: 12, marginBottom: 40 }}>
           {[
-            { to: "/hq/founder/profile", icon: "◉", label: "My Profile", sub: "Info · Security · Messages" },
-            { to: "/hq/admin",           icon: "⬡", label: "Admin Area",  sub: "Members · Treasury · Docs"  },
-            { to: "/hq/backoffice",      icon: "▣", label: "Back Office", sub: "Cases · Intake · Automation" },
+            { to: "/hq/founder/profile", icon: "◉", label: "My Profile",        sub: "Info · Security · Messages"   },
+            { to: "/hq/admin",           icon: "⬡", label: "Admin Area",        sub: "Members · Treasury · Docs"    },
+            { to: "/hq/backoffice",      icon: "▣", label: "Back Office",       sub: "Cases · Intake · Automation"  },
+            { to: "/hq/founder/cleanup", icon: "⊘", label: "Pre-Launch Cleanup", sub: "Wipe test data before go-live" },
           ].map(({ to, icon, label, sub }) => (
             <Link
               key={to}

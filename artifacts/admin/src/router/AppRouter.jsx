@@ -18,6 +18,7 @@ import HQMain from "../pages/hq/HQMain";
 // ── Founder Command Center (FCC) — sovereign apex layer ─────────────────────
 import FounderCommandCenter from "../pages/hq/founder/FounderCommandCenter";
 import FounderProfile       from "../pages/hq/founder/FounderProfile";
+import FounderCleanup       from "../pages/hq/founder/FounderCleanup";
 
 // ── HQ Admin Area ────────────────────────────────────────────────────────────
 import HQAdminDashboard  from "../pages/hq/admin/AdminDashboard";
@@ -106,8 +107,9 @@ export default function AppRouter() {
         <Route path="/hq/members"   element={<ProtectedRoute allow={["member", ...STAFF_UP]}><ClientDashboard /></ProtectedRoute>} />
 
         {/* ── Founder Command Center — sovereign apex, hidden access ────── */}
-        <Route path="/hq/founder"         element={<ProtectedRoute allow={["founder"]}><FounderCommandCenter /></ProtectedRoute>} />
-        <Route path="/hq/founder/profile" element={<ProtectedRoute allow={["founder"]}><FounderProfile /></ProtectedRoute>} />
+        <Route path="/hq/founder"          element={<ProtectedRoute allow={["founder"]}><FounderCommandCenter /></ProtectedRoute>} />
+        <Route path="/hq/founder/profile"  element={<ProtectedRoute allow={["founder"]}><FounderProfile /></ProtectedRoute>} />
+        <Route path="/hq/founder/cleanup"  element={<ProtectedRoute allow={["founder"]}><FounderCleanup /></ProtectedRoute>} />
 
         {/* ── HQ Admin Area (requireExecutive = admin | founder) ─────────── */}
         <Route path="/hq/admin"            element={<ProtectedRoute allow={EXECUTIVE}><HQAdminDashboard /></ProtectedRoute>} />

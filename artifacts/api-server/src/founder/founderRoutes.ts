@@ -960,4 +960,70 @@ export function mountFounderEngineRoutes(router: Router): void {
       res.json({ staff });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
+
+  /* ── Test Data Cleanup ──────────────────────────────────────────────────── */
+  // These two endpoints let the Founder wipe all test/dummy data before
+  // the first real client onboards.  Staff accounts are always preserved.
+
+  const PRESERVED_EMAILS = [
+    "founder@africalrmc.com",
+    "admin@africalrmc.com",
+    "hq@africalrmc.com",
+  ];
+
+  // GET /api/founder/cleanup/preview — dry run: what would be deleted?
+  router.get("/founder/cleanup/preview", requireFounder, async (req, res) => {
+    try {
+      const [counts] = await db.execute(sql`
+        SELECT
+          (SELECT COUNT(*) FROM users
+           WHERE email NOT IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)}))
+            AS test_users,
+          (SELECT COUNT(*) FROM memberships m
+           WHERE m.user_id NOT IN (
+             SELECT id FROM users WHERE email IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)})
+           ))
+            AS test_memberships,
+          (SELECT COUNT(*) FROM sessions s
+           WHERE s.user_id NOT IN (
+             SELECT id FROM users WHERE email IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)})
+           ))
+            AS test_sessions,
+          (SELECT COUNT(*) FROM treasury_transactions)  AS treasury_transactions,
+          (SELECT COUNT(*) FROM risk_events)            AS risk_events,
+          (SELECT COUNT(*) FROM internal_messages)      AS internal_messages,
+          (SELECT COUNT(*) FROM users
+           WHERE email IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)}))
+            AS preserved_staff
+      `);
+      res.json({ preview: counts, preservedEmails: PRESERVED_EMAILS });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // POST /api/founder/cleanup/execute — perform the wipe
+  router.post("/founder/cleanup/execute", requireFounder, async (req, res) => {
+    try {
+      // Delete non-staff users; CASCADE handles memberships, sessions, etc.
+      const deleted = await db.execute(sql`
+        WITH deleted AS (
+          DELETE FROM users
+          WHERE email NOT IN (${sql.join(PRESERVED_EMAILS.map(e => sql`${e}`), sql`, `)})
+          RETURNING id
+        )
+        SELECT COUNT(*) AS deleted_users FROM deleted
+      `);
+
+      // Clear all test financial and operational records
+      await db.execute(sql`DELETE FROM treasury_transactions`);
+      await db.execute(sql`DELETE FROM risk_events`);
+      await db.execute(sql`DELETE FROM internal_messages`);
+      await db.execute(sql`DELETE FROM liquidity_snapshots`);
+
+      res.json({
+        success: true,
+        deletedUsers: Number((deleted[0] as any).deleted_users),
+        message: "Test data cleared. Staff accounts and RBAC configuration preserved.",
+      });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
 }
