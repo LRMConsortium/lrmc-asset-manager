@@ -6,3 +6,9 @@ id = "qu2_bg0OoA-7XvoGrMb13"
 uri = "file://artifacts/api-server/src/documents/hqAggregator.ts"
 type = "unspecified"
 title = "hqAggregator.ts"
+
+[[outputs]]
+id = "JHCawva9QJ6Em-L9GsCvX"
+uri = "file://LRMC-Operations-Manual.md"
+type = "text"
+title = "LRMC & Ususu — Operations Manual v1.0"
