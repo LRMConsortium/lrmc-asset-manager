@@ -15,10 +15,29 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { AppProvider } from '@/context/AppContext';
 import { RideProvider } from '@/context/RideContext';
+import { setBaseUrl, setAuthTokenGetter } from '@workspace/api-client-react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 SplashScreen.preventAutoHideAsync();
 
-const queryClient = new QueryClient();
+// Point the generated API client at the Replit dev domain.
+// EXPO_PUBLIC_DOMAIN is injected by the workflow command.
+const domain = process.env.EXPO_PUBLIC_DOMAIN;
+if (domain) {
+  setBaseUrl(`https://${domain}`);
+}
+
+// Supply the stored mobile bearer token on every API request.
+setAuthTokenGetter(() => AsyncStorage.getItem('ususu_token'));
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 3000,
+    },
+  },
+});
 
 function RootLayoutNav() {
   return (

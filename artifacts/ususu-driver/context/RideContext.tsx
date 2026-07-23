@@ -1,21 +1,21 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useApp } from './AppContext';
 
-export type RideStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+export type RideStatus = 'requested' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
 export type PaymentMethod = 'wallet' | 'card' | 'cash';
 
 export interface Ride {
-  id: string;
-  riderId: string;
-  riderName: string;
+  id: number;
+  riderId: number;
+  driverId: number | null;
   pickup: string;
   dropoff: string;
   fareCents: number;
   status: RideStatus;
-  paymentMethod: PaymentMethod;
   createdAt: string;
-  driverName?: string;
-  completedAt?: string;
+  // client-side extras (not persisted to server)
+  paymentMethod?: PaymentMethod;
 }
 
 interface RideContextType {
@@ -23,80 +23,176 @@ interface RideContextType {
   pendingRides: Ride[];
   activeRide: Ride | null;
   isOnline: boolean;
+  isRefreshing: boolean;
   earnings: { todayCents: number; weekCents: number; totalTrips: number };
-  bookRide: (pickup: string, dropoff: string, fareCents: number, payment: PaymentMethod, riderId: string, riderName: string) => Promise<void>;
-  acceptRide: (rideId: string, driverName: string) => Promise<void>;
-  declineRide: (rideId: string) => Promise<void>;
-  startTrip: (rideId: string) => Promise<void>;
-  completeTrip: (rideId: string) => Promise<void>;
-  cancelRide: (rideId: string) => Promise<void>;
+  bookRide: (pickup: string, dropoff: string, fareCents: number, payment: PaymentMethod) => Promise<void>;
+  acceptRide: (rideId: number) => Promise<void>;
+  declineRide: (rideId: number) => void;
+  startTrip: (rideId: number) => Promise<void>;
+  completeTrip: (rideId: number) => Promise<void>;
+  cancelRide: (rideId: number) => Promise<void>;
   setOnline: (online: boolean) => void;
-  myRides: (userId: string) => Ride[];
+  myRides: () => Ride[];
+  refresh: () => Promise<void>;
 }
 
 const RideContext = createContext<RideContextType | null>(null);
-const RIDES_KEY = 'ususu_rides';
-const ONLINE_KEY = 'ususu_online';
 
-const seedRides: Ride[] = [
-  { id: 's1', riderId: 'seed', riderName: 'Fatou Jallow', pickup: 'Banjul Ferry Terminal', dropoff: 'Senegambia Hotel', fareCents: 45000, status: 'completed', paymentMethod: 'wallet', createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), driverName: 'Ousman Ceesay', completedAt: new Date(Date.now() - 86400000 * 2 + 3600000).toISOString() },
-  { id: 's2', riderId: 'seed', riderName: 'Modou Sanneh', pickup: 'Westfield Junction', dropoff: 'Bakau Market', fareCents: 25000, status: 'completed', paymentMethod: 'cash', createdAt: new Date(Date.now() - 86400000).toISOString(), driverName: 'Lamin Touray', completedAt: new Date(Date.now() - 86400000 + 1800000).toISOString() },
-  { id: 's3', riderId: 'seed', riderName: 'Adama Jobe', pickup: 'Kololi Beach', dropoff: 'Serrekunda Market', fareCents: 18000, status: 'completed', paymentMethod: 'card', createdAt: new Date(Date.now() - 3600000 * 5).toISOString(), driverName: 'Ebrima Manneh', completedAt: new Date(Date.now() - 3600000 * 4).toISOString() },
-];
+const ONLINE_KEY    = 'ususu_online';
+const DECLINED_KEY  = 'ususu_declined_rides';
+const POLL_INTERVAL = 5000; // 5 s
+
+const BASE = process.env.EXPO_PUBLIC_DOMAIN
+  ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
+  : '';
+
+async function apiFetch(path: string, options?: RequestInit) {
+  const token = await AsyncStorage.getItem('ususu_token');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options?.headers as Record<string, string> | undefined),
+  };
+  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try { const j = await res.json(); msg = j.error ?? msg; } catch {}
+    throw new Error(msg);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
 
 export function RideProvider({ children }: { children: React.ReactNode }) {
-  const [rides, setRides] = useState<Ride[]>([]);
-  const [isOnline, setIsOnlineState] = useState(false);
+  const { user } = useApp();
 
+  const [rides, setRides]                 = useState<Ride[]>([]);
+  const [isOnline, setIsOnlineState]      = useState(false);
+  const [isRefreshing, setIsRefreshing]   = useState(false);
+  const [declinedIds, setDeclinedIds]     = useState<Set<number>>(new Set());
+  const pollRef                           = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Load online state + declined set from storage
   useEffect(() => {
     (async () => {
-      const stored = await AsyncStorage.getItem(RIDES_KEY);
-      setRides(stored ? JSON.parse(stored) : seedRides);
-      if (!stored) AsyncStorage.setItem(RIDES_KEY, JSON.stringify(seedRides));
-      const online = await AsyncStorage.getItem(ONLINE_KEY);
-      setIsOnlineState(online === 'true');
+      const [online, declined] = await Promise.all([
+        AsyncStorage.getItem(ONLINE_KEY),
+        AsyncStorage.getItem(DECLINED_KEY),
+      ]);
+      if (online === 'true') setIsOnlineState(true);
+      if (declined) {
+        try { setDeclinedIds(new Set(JSON.parse(declined))); } catch {}
+      }
     })();
   }, []);
 
-  async function save(updated: Ride[]) {
-    setRides(updated);
-    await AsyncStorage.setItem(RIDES_KEY, JSON.stringify(updated));
-  }
+  // Fetch rides from the API
+  const fetchRides = useCallback(async () => {
+    if (!user) return;
+    try {
+      const data: Ride[] = await apiFetch('/api/rides');
+      setRides(data ?? []);
+    } catch {
+      // Silently ignore — we keep the last known list
+    }
+  }, [user]);
 
-  const activeRide = rides.find(r => r.status === 'accepted' || r.status === 'in_progress') ?? null;
-  const pendingRides = rides.filter(r => r.status === 'pending');
+  const refresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchRides();
+    setIsRefreshing(false);
+  }, [fetchRides]);
 
-  const now = Date.now();
+  // Poll while user is logged in
+  useEffect(() => {
+    if (!user) {
+      setRides([]);
+      if (pollRef.current) clearInterval(pollRef.current);
+      return;
+    }
+    fetchRides();
+    pollRef.current = setInterval(fetchRides, POLL_INTERVAL);
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+  }, [user, fetchRides]);
+
+  // ── Computed views ────────────────────────────────────────────────────────
+
+  const activeRide = rides.find(
+    r => r.status === 'accepted' || r.status === 'in_progress'
+  ) ?? null;
+
+  // Pending rides = "requested" rides that this driver hasn't locally declined
+  const pendingRides = rides.filter(
+    r => r.status === 'requested' && !declinedIds.has(r.id)
+  );
+
+  const now      = Date.now();
   const todayStr = new Date().toDateString();
+  const myCompleted = rides.filter(r => {
+    if (r.status !== 'completed') return false;
+    // For drivers: filter rides they drove (driverId matches their driverId)
+    if (user?.driverId) return r.driverId === user.driverId;
+    // For riders: filter their own booked rides
+    return r.riderId === user?.id;
+  });
+
   const earnings = {
-    todayCents: rides.filter(r => r.status === 'completed' && r.completedAt && new Date(r.completedAt).toDateString() === todayStr).reduce((s, r) => s + r.fareCents, 0),
-    weekCents: rides.filter(r => r.status === 'completed' && r.completedAt && now - new Date(r.completedAt).getTime() < 7 * 86400000).reduce((s, r) => s + r.fareCents, 0),
-    totalTrips: rides.filter(r => r.status === 'completed').length,
+    todayCents:  myCompleted.filter(r => new Date(r.createdAt).toDateString() === todayStr).reduce((s, r) => s + r.fareCents, 0),
+    weekCents:   myCompleted.filter(r => now - new Date(r.createdAt).getTime() < 7 * 86400000).reduce((s, r) => s + r.fareCents, 0),
+    totalTrips:  myCompleted.length,
   };
 
-  async function bookRide(pickup: string, dropoff: string, fareCents: number, payment: PaymentMethod, riderId: string, riderName: string) {
-    const ride: Ride = { id: Date.now().toString() + Math.random().toString(36).substr(2, 5), riderId, riderName, pickup, dropoff, fareCents, status: 'pending', paymentMethod: payment, createdAt: new Date().toISOString() };
-    await save([...rides, ride]);
+  // ── Actions ───────────────────────────────────────────────────────────────
+
+  async function bookRide(pickup: string, dropoff: string, fareCents: number, _payment: PaymentMethod) {
+    const ride: Ride = await apiFetch('/api/rides', {
+      method: 'POST',
+      body: JSON.stringify({ pickup, dropoff, fareCents }),
+    });
+    setRides(prev => [...prev, ride]);
   }
 
-  async function acceptRide(rideId: string, driverName: string) {
-    await save(rides.map(r => r.id === rideId ? { ...r, status: 'accepted' as RideStatus, driverName } : r));
+  async function acceptRide(rideId: number) {
+    if (!user?.driverId) throw new Error('You are not registered as a driver');
+    const ride: Ride = await apiFetch(`/api/rides/${rideId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'accepted', driverId: user.driverId }),
+    });
+    setRides(prev => prev.map(r => r.id === rideId ? ride : r));
   }
 
-  async function declineRide(rideId: string) {
-    await save(rides.map(r => r.id === rideId ? { ...r, status: 'cancelled' as RideStatus } : r));
+  function declineRide(rideId: number) {
+    // Local-only: mark this ride as skipped so it disappears from the queue
+    setDeclinedIds(prev => {
+      const next = new Set(prev);
+      next.add(rideId);
+      AsyncStorage.setItem(DECLINED_KEY, JSON.stringify([...next]));
+      return next;
+    });
   }
 
-  async function startTrip(rideId: string) {
-    await save(rides.map(r => r.id === rideId ? { ...r, status: 'in_progress' as RideStatus } : r));
+  async function startTrip(rideId: number) {
+    const ride: Ride = await apiFetch(`/api/rides/${rideId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'in_progress' }),
+    });
+    setRides(prev => prev.map(r => r.id === rideId ? ride : r));
   }
 
-  async function completeTrip(rideId: string) {
-    await save(rides.map(r => r.id === rideId ? { ...r, status: 'completed' as RideStatus, completedAt: new Date().toISOString() } : r));
+  async function completeTrip(rideId: number) {
+    const ride: Ride = await apiFetch(`/api/rides/${rideId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'completed' }),
+    });
+    setRides(prev => prev.map(r => r.id === rideId ? ride : r));
   }
 
-  async function cancelRide(rideId: string) {
-    await save(rides.map(r => r.id === rideId ? { ...r, status: 'cancelled' as RideStatus } : r));
+  async function cancelRide(rideId: number) {
+    const ride: Ride = await apiFetch(`/api/rides/${rideId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'cancelled' }),
+    });
+    setRides(prev => prev.map(r => r.id === rideId ? ride : r));
   }
 
   function setOnline(online: boolean) {
@@ -104,12 +200,20 @@ export function RideProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(ONLINE_KEY, String(online));
   }
 
-  function myRides(userId: string) {
-    return rides.filter(r => r.riderId === userId).reverse();
+  function myRides() {
+    if (!user) return [];
+    return rides
+      .filter(r => r.riderId === user.id)
+      .slice()
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   return (
-    <RideContext.Provider value={{ rides, pendingRides, activeRide, isOnline, earnings, bookRide, acceptRide, declineRide, startTrip, completeTrip, cancelRide, setOnline, myRides }}>
+    <RideContext.Provider value={{
+      rides, pendingRides, activeRide, isOnline, isRefreshing, earnings,
+      bookRide, acceptRide, declineRide, startTrip, completeTrip, cancelRide,
+      setOnline, myRides, refresh,
+    }}>
       {children}
     </RideContext.Provider>
   );

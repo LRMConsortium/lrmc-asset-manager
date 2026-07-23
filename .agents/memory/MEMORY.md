@@ -16,3 +16,5 @@
 - [analyticsEngine uses wrong table names](analytics-engine-table-names.md) — analytics engine SQL used non-existent tables; see topic file for correct mappings.
 - [drizzle-kit push needs TTY for unique constraint prompts](drizzle-push-no-tty.md) — drizzle push fails non-interactively when it wants to prompt about unique constraint changes; use direct SQL (ALTER TABLE … ADD COLUMN IF NOT EXISTS) for additive schema changes instead.
 - [Admin pages use inline styles, not Tailwind](admin-inline-styles.md) — Tailwind IS configured in artifacts/admin via @tailwindcss/vite; but all new HQ pages (AdminMembers, AdminCompliance, etc.) were rewritten with inline styles for portability. Both work.
+- [Ususu mobile auth — bearer token pattern](ususu-mobile-auth.md) — React Native can't persist session cookies; mobile-login/mobile-register return a 30-day bearer token stored in AsyncStorage.
+- [Ususu ride PATCH permissions](ususu-ride-patch-permissions.md) — Three actor types: rider (cancel only), accepting driver (open→accepted+driverId), assigned driver (advance status only).

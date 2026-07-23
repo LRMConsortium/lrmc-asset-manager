@@ -38,9 +38,14 @@ export function RideCard({ ride }: { ride: Ride }) {
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
         <StatusBadge status={ride.status} />
         <View style={styles.meta}>
-          <Feather name={PAYMENT_ICONS[ride.paymentMethod] as any} size={12} color={colors.mutedForeground} />
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>{PAYMENT_LABELS[ride.paymentMethod]}</Text>
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>  ·  {fmtDate(ride.createdAt)}</Text>
+          {ride.paymentMethod && (
+            <>
+              <Feather name={PAYMENT_ICONS[ride.paymentMethod] as any} size={12} color={colors.mutedForeground} />
+              <Text style={[styles.metaText, { color: colors.mutedForeground }]}>{PAYMENT_LABELS[ride.paymentMethod]}</Text>
+              <Text style={[styles.metaText, { color: colors.mutedForeground }]}>  ·  </Text>
+            </>
+          )}
+          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>{fmtDate(ride.createdAt)}</Text>
         </View>
         <Text style={[styles.fare, { color: colors.primary }]}>{fmtMoney(ride.fareCents)}</Text>
       </View>

@@ -46,4 +46,13 @@ export const ADMIN_NAV = [
       </svg>
     ),
   },
+  {
+    href: "/hq/admin/mobility",
+    label: "Ususu Mobility",
+    icon: (
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} className="w-4 h-4">
+        <path d="M8 17a2 2 0 100 4 2 2 0 000-4zm8 0a2 2 0 100 4 2 2 0 000-4zM3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6M17 13l1.5 6" />
+      </svg>
+    ),
+  },
 ];

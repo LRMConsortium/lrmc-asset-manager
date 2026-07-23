@@ -3,26 +3,24 @@ import { View, Text, FlatList, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { useApp } from '@/context/AppContext';
 import { useRides } from '@/context/RideContext';
 import { RideCard } from '@/components/RideCard';
 
 export default function RiderTripsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user } = useApp();
   const { myRides } = useRides();
 
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const btmPad = Platform.OS === 'web' ? 34 : insets.bottom + 80;
 
-  const rides = user ? myRides(user.id) : [];
+  const rides = myRides();
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={rides}
-        keyExtractor={r => r.id}
+        keyExtractor={r => String(r.id)}
         renderItem={({ item }) => <RideCard ride={item} />}
         ListHeaderComponent={
           <View style={[styles.header, { paddingTop: topPad + 16 }]}>

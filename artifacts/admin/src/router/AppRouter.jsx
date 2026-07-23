@@ -26,6 +26,7 @@ import HQAdminMembers    from "../pages/hq/admin/AdminMembers";
 import HQAdminTreasury   from "../pages/hq/admin/AdminTreasury";
 import HQAdminDocuments  from "../pages/hq/admin/AdminDocuments";
 import HQAdminCompliance from "../pages/hq/admin/AdminCompliance";
+import HQAdminMobility  from "../pages/hq/admin/AdminMobility";
 
 // ── HQ Admin — Treasury Engine ───────────────────────────────────────────────
 import TreasuryDashboard  from "../pages/hq/admin/treasury/TreasuryDashboard";
@@ -117,6 +118,7 @@ export default function AppRouter() {
         <Route path="/hq/admin/treasury"   element={<ProtectedRoute allow={EXECUTIVE}><TreasuryDashboard /></ProtectedRoute>} />
         <Route path="/hq/admin/documents"  element={<ProtectedRoute allow={EXECUTIVE}><HQAdminDocuments /></ProtectedRoute>} />
         <Route path="/hq/admin/compliance" element={<ProtectedRoute allow={EXECUTIVE}><HQAdminCompliance /></ProtectedRoute>} />
+        <Route path="/hq/admin/mobility"   element={<ProtectedRoute allow={EXECUTIVE}><HQAdminMobility  /></ProtectedRoute>} />
 
         {/* ── Treasury Engine — Admin sub-pages ──────────────────────────── */}
         <Route path="/hq/admin/treasury/ledger"     element={<ProtectedRoute allow={EXECUTIVE}><TreasuryLedger /></ProtectedRoute>} />

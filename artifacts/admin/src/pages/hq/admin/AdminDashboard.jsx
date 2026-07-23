@@ -25,6 +25,7 @@ const WING_TILES = [
   { label: "Treasury",         sub: "Financial controls",       href: "/hq/admin/treasury",   accent: "#34d399" },
   { label: "Documents",        sub: "Doc review & compliance",  href: "/hq/admin/documents",  accent: "#60a5fa" },
   { label: "Compliance",       sub: "Regulatory oversight",     href: "/hq/admin/compliance", accent: "#f59e0b" },
+  { label: "Ususu Mobility",   sub: "Rides & driver management", href: "/hq/admin/mobility",  accent: "#34d399" },
   { label: "HQ Main",          sub: "Back to headquarters",     href: "/hq/main",             accent: "#D4AF37" },
 ];
 

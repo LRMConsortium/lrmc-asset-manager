@@ -182,6 +182,123 @@ router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
   res.json(GetCurrentUserResponse.parse(serializeUser(user)));
 });
 
+// ─── Mobile-specific auth endpoints ────────────────────────────────────────
+// React Native's fetch does not persist cookies, so mobile clients use a
+// long-lived bearer token (purpose = "mobile_session") instead of sessions.
+// These endpoints authenticate with email + password and return both the user
+// profile and a token the app stores in AsyncStorage.
+
+const MOBILE_SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
+
+async function issueMobileToken(userId: number): Promise<string> {
+  const rawToken = generateRawToken();
+  await db.insert(authTokensTable).values({
+    userId,
+    tokenHash: hashToken(rawToken),
+    purpose: "mobile_session",
+    expiresAt: new Date(Date.now() + MOBILE_SESSION_TTL_MS),
+  });
+  return rawToken;
+}
+
+/**
+ * POST /api/auth/mobile-login
+ * Body: { email, password }
+ * Returns: { user, token, driver }
+ */
+router.post("/auth/mobile-login", loginRateLimiter, async (req, res): Promise<void> => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== "string" || typeof password !== "string") {
+    res.status(400).json({ error: "email and password are required" });
+    return;
+  }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email.toLowerCase().trim()));
+  if (!user) {
+    res.status(401).json({ error: "Invalid email or password" });
+    return;
+  }
+
+  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+  if (!passwordMatches) {
+    res.status(401).json({ error: "Invalid email or password" });
+    return;
+  }
+
+  const token = await issueMobileToken(user.id);
+
+  // Include driver record if the user is a registered driver
+  const { driversTable } = await import("@workspace/db");
+  const [driver] = await db.select().from(driversTable).where(eq(driversTable.userId, user.id));
+
+  res.json({ user: serializeUser(user), token, driver: driver ?? null });
+});
+
+/**
+ * POST /api/auth/mobile-register
+ * Body: { fullName, email, phone, password, vehicleInfo? }
+ * Returns: { user, token, driver }
+ *
+ * Email is auto-verified for mobile registrations (community rideshare).
+ * If vehicleInfo is provided the caller is registered as a driver (status=pending).
+ */
+router.post("/auth/mobile-register", registerRateLimiter, async (req, res): Promise<void> => {
+  const { fullName, email, phone, password, vehicleInfo } = req.body ?? {};
+  if (
+    typeof fullName !== "string" || !fullName.trim() ||
+    typeof email !== "string" || email.length < 3 ||
+    typeof phone !== "string" || !phone.trim() ||
+    typeof password !== "string" || password.length < 6
+  ) {
+    res.status(400).json({ error: "fullName, email, phone and password (min 6 chars) are required" });
+    return;
+  }
+
+  const normalizedEmail = email.toLowerCase().trim();
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, normalizedEmail));
+  if (existing) {
+    res.status(409).json({ error: "Email already registered" });
+    return;
+  }
+
+  const bcryptRounds = process.env.NODE_ENV === "test" ? 4 : 10;
+  const passwordHash = await bcrypt.hash(password, bcryptRounds);
+
+  const [user] = await db
+    .insert(usersTable)
+    .values({
+      email: normalizedEmail,
+      passwordHash,
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      role: "member",
+      emailVerifiedAt: new Date(), // auto-verified for community rideshare
+    })
+    .returning();
+
+  if (!user) {
+    res.status(500).json({ error: "Failed to create user" });
+    return;
+  }
+
+  const token = await issueMobileToken(user.id);
+
+  // Register as driver if vehicleInfo was supplied
+  let driver = null;
+  if (typeof vehicleInfo === "string" && vehicleInfo.trim()) {
+    const { driversTable } = await import("@workspace/db");
+    const [driverRow] = await db
+      .insert(driversTable)
+      .values({ userId: user.id, vehicleInfo: vehicleInfo.trim() })
+      .returning();
+    driver = driverRow ?? null;
+  }
+
+  res.status(201).json({ user: serializeUser(user), token, driver });
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+
 router.post("/auth/verify-email", tokenActionRateLimiter, async (req, res): Promise<void> => {
   const parsed = VerifyEmailBody.safeParse(req.body);
   if (!parsed.success) {

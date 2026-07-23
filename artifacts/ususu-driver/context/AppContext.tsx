@@ -3,14 +3,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type UserMode = 'rider' | 'driver';
 
-export interface User {
-  id: string;
+export interface AppUser {
+  id: number;
   name: string;
   email: string;
   phone: string;
+  role: string;
+  driverId: number | null; // set if the user is a registered Ususu driver
+}
+
+interface Driver {
+  id: number;
+  userId: number;
+  vehicleInfo: string;
+  status: string;
   rating: number;
-  vehicleInfo?: string;
-  walletCents: number;
 }
 
 interface RegisterData {
@@ -23,7 +30,7 @@ interface RegisterData {
 }
 
 interface AppContextType {
-  user: User | null;
+  user: AppUser | null;
   mode: UserMode | null;
   isLoading: boolean;
   login: (email: string, password: string, mode: UserMode) => Promise<void>;
@@ -34,75 +41,114 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | null>(null);
 
-const KEYS = {
-  USER: 'ususu_user',
-  USERS: 'ususu_users',
+const STORAGE = {
+  TOKEN: 'ususu_token',
   MODE: 'ususu_mode',
 };
 
+const BASE = process.env.EXPO_PUBLIC_DOMAIN
+  ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
+  : '';
+
+async function apiFetch(path: string, options?: RequestInit) {
+  const token = await AsyncStorage.getItem(STORAGE.TOKEN);
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options?.headers as Record<string, string> | undefined),
+  };
+  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try { const j = await res.json(); msg = j.error ?? msg; } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+function toAppUser(raw: any, driver: Driver | null): AppUser {
+  return {
+    id: raw.id,
+    name: raw.fullName ?? raw.name ?? '',
+    email: raw.email,
+    phone: raw.phone ?? '',
+    role: raw.role ?? 'member',
+    driverId: driver?.id ?? null,
+  };
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [mode, setMode] = useState<UserMode | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Restore session from stored bearer token on mount
   useEffect(() => {
     (async () => {
       try {
-        const [userJson, savedMode] = await Promise.all([
-          AsyncStorage.getItem(KEYS.USER),
-          AsyncStorage.getItem(KEYS.MODE),
+        const [token, savedMode] = await Promise.all([
+          AsyncStorage.getItem(STORAGE.TOKEN),
+          AsyncStorage.getItem(STORAGE.MODE),
         ]);
-        if (userJson) setUser(JSON.parse(userJson));
         if (savedMode) setMode(savedMode as UserMode);
+        if (token) {
+          // Verify token is still valid + load user profile
+          const raw = await apiFetch('/api/auth/me');
+          const driver = await apiFetch('/api/drivers/me').catch(() => null);
+          setUser(toAppUser(raw, driver));
+        }
+      } catch {
+        // Token expired or invalid — clear it silently
+        await AsyncStorage.multiRemove([STORAGE.TOKEN, STORAGE.MODE]);
       } finally {
         setIsLoading(false);
       }
     })();
   }, []);
 
-  async function login(email: string, _password: string, loginMode: UserMode) {
-    const usersJson = await AsyncStorage.getItem(KEYS.USERS);
-    const users: User[] = usersJson ? JSON.parse(usersJson) : [];
-    const found = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (!found) throw new Error('Account not found. Please register first.');
-    await AsyncStorage.multiSet([[KEYS.USER, JSON.stringify(found)], [KEYS.MODE, loginMode]]);
-    setUser(found);
+  async function login(email: string, password: string, loginMode: UserMode) {
+    const data = await apiFetch('/api/auth/mobile-login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    await AsyncStorage.multiSet([
+      [STORAGE.TOKEN, data.token],
+      [STORAGE.MODE, loginMode],
+    ]);
+    setUser(toAppUser(data.user, data.driver));
     setMode(loginMode);
   }
 
   async function register(data: RegisterData) {
-    const usersJson = await AsyncStorage.getItem(KEYS.USERS);
-    const users: User[] = usersJson ? JSON.parse(usersJson) : [];
-    if (users.find(u => u.email.toLowerCase() === data.email.toLowerCase())) {
-      throw new Error('An account with this email already exists.');
-    }
-    const newUser: User = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      rating: 5.0,
-      vehicleInfo: data.vehicleInfo,
-      walletCents: 50000,
-    };
-    users.push(newUser);
+    const res = await apiFetch('/api/auth/mobile-register', {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: data.name,
+        email: data.email,
+        phone: data.phone,
+        password: data.password,
+        vehicleInfo: data.vehicleInfo,
+      }),
+    });
     await AsyncStorage.multiSet([
-      [KEYS.USERS, JSON.stringify(users)],
-      [KEYS.USER, JSON.stringify(newUser)],
-      [KEYS.MODE, data.mode],
+      [STORAGE.TOKEN, res.token],
+      [STORAGE.MODE, data.mode],
     ]);
-    setUser(newUser);
+    setUser(toAppUser(res.user, res.driver));
     setMode(data.mode);
   }
 
   async function logout() {
-    await AsyncStorage.multiRemove([KEYS.USER, KEYS.MODE]);
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    await AsyncStorage.multiRemove([STORAGE.TOKEN, STORAGE.MODE]);
     setUser(null);
     setMode(null);
   }
 
   async function switchMode(newMode: UserMode) {
-    await AsyncStorage.setItem(KEYS.MODE, newMode);
+    await AsyncStorage.setItem(STORAGE.MODE, newMode);
     setMode(newMode);
   }
 

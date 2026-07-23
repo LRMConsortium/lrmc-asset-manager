@@ -34,7 +34,7 @@ export default function DriverEarningsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={completed}
-        keyExtractor={r => r.id}
+        keyExtractor={r => String(r.id)}
         ListHeaderComponent={
           <View style={{ paddingTop: topPad + 16 }}>
             <Text style={[styles.title, { color: colors.foreground }]}>Earnings</Text>
@@ -61,8 +61,8 @@ export default function DriverEarningsScreen() {
             </View>
             <View style={styles.tripInfo}>
               <Text style={[styles.tripRoute, { color: colors.foreground }]} numberOfLines={1}>{item.pickup} → {item.dropoff}</Text>
-              <Text style={[styles.tripDate, { color: colors.mutedForeground }]}>{item.completedAt ? fmtDate(item.completedAt) : fmtDate(item.createdAt)}</Text>
-              <Text style={[styles.tripRider, { color: colors.mutedForeground }]}>Rider: {item.riderName}</Text>
+              <Text style={[styles.tripDate, { color: colors.mutedForeground }]}>{fmtDate(item.createdAt)}</Text>
+              <Text style={[styles.tripRider, { color: colors.mutedForeground }]}>Rider ID: {item.riderId}</Text>
             </View>
             <Text style={[styles.tripFare, { color: colors.primary }]}>{fmtMoney(item.fareCents)}</Text>
           </View>

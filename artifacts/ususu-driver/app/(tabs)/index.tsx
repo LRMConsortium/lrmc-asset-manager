@@ -43,7 +43,7 @@ export default function RiderHomeScreen() {
     if (!user) return;
     setLoading(true);
     try {
-      await bookRide(pickup.trim(), dropoff.trim(), estimatedFare, payment, user.id, user.name);
+      await bookRide(pickup.trim(), dropoff.trim(), estimatedFare, payment);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert('Ride Requested!', 'A driver will be assigned shortly.');
       setPickup('');
@@ -63,8 +63,8 @@ export default function RiderHomeScreen() {
             <Text style={[styles.name, { color: colors.foreground }]}>{user?.name?.split(' ')[0] ?? 'Rider'}</Text>
           </View>
           <View style={[styles.walletBadge, { backgroundColor: colors.accent, borderRadius: 99 }]}>
-            <Feather name="credit-card" size={14} color={colors.secondary} />
-            <Text style={[styles.walletText, { color: colors.secondary }]}>{fmtMoney(user?.walletCents ?? 0)}</Text>
+            <Feather name="navigation" size={14} color={colors.secondary} />
+            <Text style={[styles.walletText, { color: colors.secondary }]}>Ususu</Text>
           </View>
         </View>
 
@@ -76,10 +76,10 @@ export default function RiderHomeScreen() {
               <StatusBadge status={activeRide.status} />
             </View>
             <Text style={[styles.activeBannerRoute, { color: colors.foreground }]}>{activeRide.pickup} → {activeRide.dropoff}</Text>
-            {activeRide.driverName && (
-              <Text style={[styles.activeBannerDriver, { color: colors.mutedForeground }]}>Driver: {activeRide.driverName}</Text>
+            {activeRide.driverId && (
+              <Text style={[styles.activeBannerDriver, { color: colors.mutedForeground }]}>Driver assigned ✓</Text>
             )}
-            {activeRide.status === 'pending' && (
+            {activeRide.status === 'requested' && (
               <TouchableOpacity onPress={() => cancelRide(activeRide.id)} style={styles.cancelBtn}>
                 <Text style={[styles.cancelText, { color: colors.destructive }]}>Cancel Ride</Text>
               </TouchableOpacity>
@@ -88,7 +88,7 @@ export default function RiderHomeScreen() {
         )}
 
         {/* Pending mine */}
-        {!activeRide && pendingRides.filter(r => r.riderId === user?.id).length > 0 && (
+        {!activeRide && pendingRides.filter(r => r.riderId === user?.id).length > 0 && user && (
           <View style={[styles.activeBanner, { backgroundColor: colors.accent, borderColor: colors.secondary, borderRadius: colors.radius + 4 }]}>
             <Text style={[styles.activeBannerTitle, { color: colors.secondary }]}>Looking for a driver…</Text>
             <Text style={[styles.activeBannerDriver, { color: colors.mutedForeground }]}>Your ride request is live. A driver will accept shortly.</Text>

@@ -24,10 +24,10 @@ export default function DriverHomeScreen() {
     setOnline(!isOnline);
   }
 
-  async function handleAccept(rideId: string) {
+  async function handleAccept(rideId: number) {
     if (!user) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await acceptRide(rideId, user.name);
+    await acceptRide(rideId);
   }
 
   async function handleDecline(rideId: string) {

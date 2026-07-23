@@ -20,7 +20,7 @@ export default function DriverTripsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={completed}
-        keyExtractor={r => r.id}
+        keyExtractor={r => String(r.id)}
         renderItem={({ item }) => <RideCard ride={item} />}
         ListHeaderComponent={
           <View style={[styles.header, { paddingTop: topPad + 16 }]}>
