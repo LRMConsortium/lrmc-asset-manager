@@ -1002,25 +1002,48 @@ export function mountFounderEngineRoutes(router: Router): void {
   // POST /api/founder/cleanup/execute — perform the wipe
   router.post("/founder/cleanup/execute", requireFounder, async (req, res) => {
     try {
-      // Delete non-staff users; CASCADE handles memberships, sessions, etc.
-      const deleted = await db.execute(sql.raw(`
-        WITH deleted AS (
-          DELETE FROM users
-          WHERE email NOT IN (${PRESERVED_LIST})
-          RETURNING id
-        )
-        SELECT COUNT(*) AS deleted_users FROM deleted
+      // Step 1: collect non-staff user IDs
+      const nonStaffRows = await db.execute(sql.raw(`
+        SELECT id FROM users WHERE email NOT IN (${PRESERVED_LIST})
       `));
+      const nonStaffIds = (nonStaffRows as any[]).map((r: any) => r.id);
+      const deletedCount = nonStaffIds.length;
 
-      // Clear all test financial and operational records
+      if (nonStaffIds.length > 0) {
+        const idList = nonStaffIds.join(",");
+
+        // Step 2: delete all FK-dependent rows for non-staff users (order matters)
+        await db.execute(sql.raw(`DELETE FROM auth_tokens         WHERE user_id        IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM user_roles          WHERE user_id        IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM rbac_audit_log      WHERE actor_user_id  IN (${idList}) OR target_user_id IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM memberships         WHERE user_id        IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM internal_tickets    WHERE created_by_id  IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM internal_messages   WHERE sender_id      IN (${idList}) OR recipient_id IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM assets              WHERE owner_id       IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM digital_product_purchases WHERE buyer_id IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM digital_products    WHERE seller_id      IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM ads                 WHERE advertiser_id  IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM marketplace_listings WHERE seller_id     IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM rides               WHERE rider_id       IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM drivers             WHERE user_id        IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM construction_contractors WHERE user_id   IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM land_transactions   WHERE buyer_id       IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM land_listings       WHERE seller_id      IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM property_listings   WHERE owner_id       IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM youth_employment_records WHERE user_id   IN (${idList})`));
+
+        // Step 3: delete the non-staff users themselves
+        await db.execute(sql.raw(`DELETE FROM users WHERE id IN (${idList})`));
+      }
+
+      // Step 4: clear all operational/financial test records
       await db.execute(sql`DELETE FROM treasury_transactions`);
       await db.execute(sql`DELETE FROM risk_events`);
-      await db.execute(sql`DELETE FROM internal_messages`);
       await db.execute(sql`DELETE FROM liquidity_snapshots`);
 
       res.json({
         success: true,
-        deletedUsers: Number((deleted[0] as any)?.deleted_users ?? 0),
+        deletedUsers: deletedCount,
         message: "Test data cleared. Staff accounts and RBAC configuration preserved.",
       });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
