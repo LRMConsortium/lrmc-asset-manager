@@ -581,6 +581,36 @@ export default function FounderCommandCenter() {
       {/* ── Main content ─────────────────────────────────────────────────── */}
       <main style={{ maxWidth: 900, margin: "0 auto", padding: "48px 40px" }}>
 
+        {/* ── Founder Quick Nav ─────────────────────────────────────────── */}
+        <div style={{ display: "flex", gap: 12, marginBottom: 40 }}>
+          {[
+            { to: "/hq/founder/profile", icon: "◉", label: "My Profile", sub: "Info · Security · Messages" },
+            { to: "/hq/admin",           icon: "⬡", label: "Admin Area",  sub: "Members · Treasury · Docs"  },
+            { to: "/hq/backoffice",      icon: "▣", label: "Back Office", sub: "Cases · Intake · Automation" },
+          ].map(({ to, icon, label, sub }) => (
+            <Link
+              key={to}
+              to={to}
+              style={{
+                flex: 1, padding: "14px 18px",
+                border: `1px solid ${label === "My Profile" ? C.gold + "44" : C.border}`,
+                background: label === "My Profile" ? `linear-gradient(135deg, ${C.gold}08, transparent)` : "transparent",
+                textDecoration: "none",
+                display: "block",
+                transition: "border-color 0.2s",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+                <span style={{ fontSize: 14, color: label === "My Profile" ? C.gold : C.muted }}>{icon}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 11, color: label === "My Profile" ? C.gold : C.white, letterSpacing: "0.08em" }}>
+                  {label}
+                </span>
+              </div>
+              <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.12em", margin: 0 }}>{sub}</p>
+            </Link>
+          ))}
+        </div>
+
         {/* Page identity */}
         <div style={{ marginBottom: 48 }}>
           <p style={{ fontFamily: "monospace", fontSize: 10, color: C.gold + "55", letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 10 }}>
