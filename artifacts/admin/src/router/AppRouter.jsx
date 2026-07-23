@@ -2,10 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import RoleAccessHome from "../components/RoleAccessHome";
 import ProtectedRoute from "../components/ProtectedRoute";
-import AdminDashboard from "../dashboards/AdminDashboard";
-import FounderDashboard from "../dashboards/FounderDashboard";
-import ExecutiveDashboard from "../dashboards/ExecutiveDashboard";
-import StaffDashboard from "../dashboards/StaffDashboard";
 import ClientDashboard from "../dashboards/ClientDashboard";
 import Login from "../auth/Login";
 import Unauthorized from "../auth/Unauthorized";
@@ -89,11 +85,11 @@ export default function AppRouter() {
         <Route path="/login" element={<Login />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
 
-        <Route path="/admin"     element={<Navigate to="/hq/admin" replace />} />
-        <Route path="/founder"   element={<ProtectedRoute allow="founder"><FounderDashboard /></ProtectedRoute>} />
-        <Route path="/executive" element={<ProtectedRoute allow={EXECUTIVE}><ExecutiveDashboard /></ProtectedRoute>} />
-        <Route path="/staff"     element={<ProtectedRoute allow={STAFF_UP}><StaffDashboard /></ProtectedRoute>} />
-        <Route path="/client"    element={<ProtectedRoute allow={["member", ...STAFF_UP]}><ClientDashboard /></ProtectedRoute>} />
+        <Route path="/admin"     element={<Navigate to="/hq/admin"     replace />} />
+        <Route path="/founder"   element={<Navigate to="/hq/founder"   replace />} />
+        <Route path="/executive" element={<Navigate to="/hq/admin"     replace />} />
+        <Route path="/staff"     element={<Navigate to="/hq/backoffice" replace />} />
+        <Route path="/client"    element={<Navigate to="/hq/members"   replace />} />
 
         <Route path="/dashboard"        element={<ProtectedRoute allow={EXECUTIVE}><AdminDashboardPage /></ProtectedRoute>} />
         <Route path="/audit-log"        element={<ProtectedRoute allow={EXECUTIVE}><AuditLogPage /></ProtectedRoute>} />

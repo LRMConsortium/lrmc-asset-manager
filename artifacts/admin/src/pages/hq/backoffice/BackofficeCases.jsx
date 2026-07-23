@@ -1,136 +1,164 @@
+import { useState, useEffect, useCallback } from "react";
 import HQWingShell from "../HQWingShell";
-import SectionHeader from "../../../components/hq/SectionHeader";
-import MetricCard from "../../../components/hq/MetricCard";
 import { BACKOFFICE_NAV } from "./_nav";
+import { apiClient } from "../../../shared/utils/apiClient";
 
-const CASES = [
-  {
-    id: "CASE-041", member: "MBR-3931", name: "Isatou Barry",
-    subject: "Account suspension appeal",
-    priority: "high", status: "escalated", assignee: "A. Ceesay",
-    opened: "15 Jul 2026", lastUpdate: "20 Jul 2026",
-    escalationPath: "→ Admin review",
-  },
-  {
-    id: "CASE-042", member: "MBR-3871", name: "Fatou Camara",
-    subject: "Disputed tenancy lease terms",
-    priority: "high", status: "in_progress", assignee: "F. Jallow",
-    opened: "18 Jul 2026", lastUpdate: "21 Jul 2026",
-    escalationPath: "→ Legal if unresolved by 25 Jul",
-  },
-  {
-    id: "CASE-043", member: "MBR-3900", name: "Binta Jallow",
-    subject: "KYC document re-submission request",
-    priority: "medium", status: "open", assignee: "Unassigned",
-    opened: "19 Jul 2026", lastUpdate: "19 Jul 2026",
-    escalationPath: "—",
-  },
-  {
-    id: "CASE-044", member: "MBR-3872", name: "Ousman Drammeh",
-    subject: "Host fee query — June billing",
-    priority: "low", status: "open", assignee: "Unassigned",
-    opened: "20 Jul 2026", lastUpdate: "20 Jul 2026",
-    escalationPath: "—",
-  },
-];
+const C = {
+  card: "rgba(255,255,255,0.03)", border: "rgba(148,163,184,0.08)",
+  hover: "rgba(255,255,255,0.05)", text: "#e2e8f0", muted: "#64748b",
+  dim: "#334155", amber: "#fbbf24", emerald: "#34d399", red: "#f87171",
+  blue: "#60a5fa", divider: "rgba(148,163,184,0.06)",
+};
 
-const PRIORITY_STYLE = {
-  high:   "text-red-400 bg-red-500/10 border-red-500/20",
-  medium: "text-amber-400 bg-amber-500/10 border-amber-500/20",
-  low:    "text-gray-500 bg-white/5 border-white/10",
-};
-const STATUS_STYLE = {
-  open:        "text-blue-400 bg-blue-500/10 border-blue-500/20",
-  in_progress: "text-amber-400 bg-amber-500/10 border-amber-500/20",
-  escalated:   "text-orange-400 bg-orange-500/10 border-orange-500/20",
-  closed:      "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-};
+const statusColor = { active: C.emerald, pending: C.amber, suspended: C.red, rejected: C.red };
+const kycColor    = { approved: C.emerald, pending: C.amber, rejected: C.red, submitted: C.blue };
+
+function Badge({ value, map }) {
+  const c = (map ?? {})[value] ?? C.muted;
+  return <span style={{ fontFamily: "monospace", fontSize: 9, color: c, border: `1px solid ${c}33`, padding: "2px 7px", textTransform: "uppercase" }}>{value ?? "—"}</span>;
+}
+
+function ActionBtn({ label, color = C.blue, onClick, disabled }) {
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      fontFamily: "monospace", fontSize: 9, color, border: `1px solid ${color}44`,
+      background: "none", padding: "3px 9px", cursor: disabled ? "not-allowed" : "pointer",
+      opacity: disabled ? 0.4 : 1, letterSpacing: "0.1em", textTransform: "uppercase", marginRight: 4,
+    }}>{label}</button>
+  );
+}
 
 export default function BackofficeCases() {
+  const [cases,   setCases]   = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState(null);
+  const [tab,     setTab]     = useState("open"); // open | all
+  const [acting,  setActing]  = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const data = await apiClient("memberships");
+      const all = data.memberships ?? [];
+      // Cases = suspended, rejected, or KYC-rejected memberships
+      setCases(all.filter(m =>
+        m.status === "suspended" || m.status === "rejected" || m.kycStatus === "rejected"
+      ));
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (id, endpoint) => {
+    setActing(id);
+    try { await apiClient(`admin/memberships/${id}/${endpoint}`, { method: "POST" }); await load(); }
+    catch (e) { alert(e.message); }
+    finally { setActing(null); }
+  };
+
+  const kycReview = async (id, decision) => {
+    setActing(id);
+    try { await apiClient(`admin/memberships/${id}/kyc-review`, { method: "POST", body: JSON.stringify({ decision }) }); await load(); }
+    catch (e) { alert(e.message); }
+    finally { setActing(null); }
+  };
+
+  const suspended = cases.filter(m => m.status === "suspended").length;
+  const rejected  = cases.filter(m => m.status === "rejected").length;
+  const kycRej    = cases.filter(m => m.kycStatus === "rejected").length;
+
+  const displayed = tab === "open"
+    ? cases.filter(m => m.status === "suspended")
+    : cases;
+
+  const caseAge = (m) => {
+    const d = m.kycReviewedAt ?? m.updatedAt ?? m.createdAt;
+    if (!d) return "—";
+    const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+    return days === 0 ? "Today" : `${days}d`;
+  };
+
   return (
-    <HQWingShell wingLabel="Back Office" navItems={BACKOFFICE_NAV}>
-      <div className="max-w-5xl mx-auto space-y-8">
-        <div>
-          <p className="text-xs font-mono text-gray-600 uppercase tracking-widest mb-1">Back Office</p>
-          <h1 className="text-xl font-serif font-semibold text-gray-100">Case Files</h1>
+    <HQWingShell wingLabel="Backoffice" navItems={BACKOFFICE_NAV} mode="backoffice">
+      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
+
+        {/* Heading */}
+        <div style={{ marginBottom: 28 }}>
+          <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 6 }}>Backoffice</p>
+          <h1 style={{ fontFamily: "Georgia, serif", fontSize: 20, fontWeight: 600, color: C.text }}>Case Files</h1>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <MetricCard label="Active Cases"   value="9"  trend="4 unassigned" trendUp={false} />
-          <MetricCard label="Escalated"      value="2"  trend="Requires executive" trendUp={false} />
-          <MetricCard label="Avg Age"        value="4d" trend="Target: 3 days" trendUp={false} />
-          <MetricCard label="Closed (MTD)"   value="21" trend="+5 vs last month" trendUp={true} />
+        {/* Metrics */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12, marginBottom: 28 }}>
+          {[
+            { label: "Total Cases",    value: loading ? "…" : cases.length,     color: cases.length > 0 ? C.amber : C.text },
+            { label: "Suspended",      value: loading ? "…" : suspended,        color: suspended > 0 ? C.red : C.text },
+            { label: "Rejected",       value: loading ? "…" : rejected,         color: rejected > 0 ? C.red : C.text },
+            { label: "KYC Rejected",   value: loading ? "…" : kycRej,           color: kycRej > 0 ? C.red : C.text },
+          ].map(m => (
+            <div key={m.label} style={{ padding: "1rem", border: `1px solid ${C.border}`, background: C.card }}>
+              <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 8 }}>{m.label}</p>
+              <p style={{ fontSize: 24, fontWeight: 600, color: m.color }}>{m.value}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Case list */}
-        <div>
-          <SectionHeader title="Open Cases" subtitle="All active case files" />
-          <div className="space-y-3">
-            {CASES.map((c) => (
-              <div
-                key={c.id}
-                className="p-5 rounded-xl border border-white/8 bg-white/3 hover:bg-white/5 transition-colors"
-              >
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono text-gray-600">{c.id}</span>
-                    <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${PRIORITY_STYLE[c.priority]}`}>
-                      {c.priority}
-                    </span>
-                    <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${STATUS_STYLE[c.status]}`}>
-                      {c.status.replace("_", " ")}
-                    </span>
-                  </div>
-                  <button className="text-xs font-mono text-amber-500 hover:text-amber-400 transition-colors flex-shrink-0">
-                    Open →
-                  </button>
-                </div>
-                <p className="text-sm font-semibold text-gray-200 mb-0.5">{c.subject}</p>
-                <p className="text-xs text-gray-600 mb-3">
-                  {c.member} · {c.name}
-                </p>
-                <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-gray-700">
-                  <span>Assignee: <span className="text-gray-500">{c.assignee}</span></span>
-                  <span>Opened: <span className="text-gray-500">{c.opened}</span></span>
-                  <span>Updated: <span className="text-gray-500">{c.lastUpdate}</span></span>
-                  {c.escalationPath !== "—" && (
-                    <span className="text-orange-500">{c.escalationPath}</span>
-                  )}
-                </div>
-              </div>
-            ))}
+        {/* Tab bar */}
+        <div style={{ display: "flex", gap: 0, marginBottom: 16, borderBottom: `1px solid ${C.divider}` }}>
+          {[["open","Suspended"], ["all","All Cases"]].map(([key, label]) => (
+            <button key={key} onClick={() => setTab(key)} style={{
+              fontFamily: "monospace", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase",
+              background: "none", border: "none", borderBottom: `2px solid ${tab === key ? C.blue : "transparent"}`,
+              color: tab === key ? C.blue : C.muted, padding: "8px 18px", cursor: "pointer", marginBottom: -1,
+            }}>{label}</button>
+          ))}
+          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center" }}>
+            <button onClick={load} style={{ fontFamily: "monospace", fontSize: 10, background: "none", border: `1px solid ${C.border}`, color: C.muted, padding: "5px 12px", cursor: "pointer" }}>↺</button>
           </div>
         </div>
 
-        {/* Staff assignments summary */}
-        <div>
-          <SectionHeader title="Staff Assignments" subtitle="Case load per staff member" />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {[
-              { name: "A. Ceesay",   cases: 3, open: 2, escalated: 1 },
-              { name: "F. Jallow",   cases: 2, open: 1, escalated: 0 },
-              { name: "Unassigned",  cases: 4, open: 4, escalated: 0 },
-            ].map((s) => (
-              <div key={s.name} className="p-4 rounded-xl border border-white/8 bg-white/3">
-                <p className="text-sm font-semibold text-gray-200 mb-3">{s.name}</p>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-600 font-mono">Total</span>
-                    <span className="text-gray-300">{s.cases}</span>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-600 font-mono">Open</span>
-                    <span className="text-gray-300">{s.open}</span>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-600 font-mono">Escalated</span>
-                    <span className={s.escalated > 0 ? "text-orange-400" : "text-gray-500"}>{s.escalated}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+        {error && <div style={{ padding: "10px 14px", marginBottom: 16, border: `1px solid ${C.red}44`, color: C.red, fontFamily: "monospace", fontSize: 12 }}>Error: {error}</div>}
+
+        {/* Cases table */}
+        <div style={{ border: `1px solid ${C.border}`, overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${C.border}`, background: C.card }}>
+                {["Case ID","Type","Status","KYC","Payment","Age","Actions"].map(h => (
+                  <th key={h} style={{ textAlign: "left", padding: "10px 14px", fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.12em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading && <tr><td colSpan={7} style={{ padding: "2rem", textAlign: "center", fontFamily: "monospace", fontSize: 12, color: C.muted }}>Loading…</td></tr>}
+              {!loading && displayed.length === 0 && (
+                <tr><td colSpan={7} style={{ padding: "2rem", textAlign: "center", fontFamily: "monospace", fontSize: 12, color: C.muted }}>No open cases.</td></tr>
+              )}
+              {displayed.map(m => (
+                <tr key={m.id} style={{ borderBottom: `1px solid ${C.divider}` }}
+                  onMouseEnter={e => e.currentTarget.style.background = C.hover}
+                  onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                  <td style={{ padding: "10px 14px", fontFamily: "monospace", fontSize: 11, color: C.muted }}>CASE-{m.id}</td>
+                  <td style={{ padding: "10px 14px", color: C.text, fontSize: 12 }}>{m.membershipType ?? "—"}</td>
+                  <td style={{ padding: "10px 14px" }}><Badge value={m.status} map={statusColor} /></td>
+                  <td style={{ padding: "10px 14px" }}><Badge value={m.kycStatus} map={kycColor} /></td>
+                  <td style={{ padding: "10px 14px" }}><Badge value={m.paymentStatus} map={{ paid: C.emerald, unpaid: C.red }} /></td>
+                  <td style={{ padding: "10px 14px", fontFamily: "monospace", fontSize: 11, color: C.dim }}>{caseAge(m)}</td>
+                  <td style={{ padding: "8px 14px", whiteSpace: "nowrap" }}>
+                    {m.status === "suspended" && (
+                      <ActionBtn label="Reinstate" color={C.emerald} disabled={acting === m.id} onClick={() => act(m.id, "reinstate")} />
+                    )}
+                    {m.kycStatus === "rejected" && m.status !== "active" && (
+                      <ActionBtn label="Re-review" color={C.blue} disabled={acting === m.id} onClick={() => kycReview(m.id, "approve")} />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+        <p style={{ fontFamily: "monospace", fontSize: 10, color: C.dim, marginTop: 10 }}>{displayed.length} cases shown</p>
       </div>
     </HQWingShell>
   );

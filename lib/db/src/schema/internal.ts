@@ -11,6 +11,7 @@ export const internalMessagesTable = pgTable("internal_messages", {
   recipientId: integer("recipient_id")
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
+  threadId: integer("thread_id"),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
   readAt: timestamp("read_at", { withTimezone: true }),

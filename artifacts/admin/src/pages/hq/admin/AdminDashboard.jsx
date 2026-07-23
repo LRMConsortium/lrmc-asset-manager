@@ -1,7 +1,9 @@
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import HQWingShell from "../HQWingShell";
 import { ADMIN_NAV } from "./_nav";
 import { useAuth } from "../../../context/AuthContext";
+import { apiClient } from "../../../shared/utils/apiClient";
 
 /* ── Design tokens ───────────────────────────────────────────────────────── */
 const C = {
@@ -18,14 +20,6 @@ const C = {
   divider:     "rgba(255,255,255,0.05)",
 };
 
-/* ── Static data ─────────────────────────────────────────────────────────── */
-const METRICS = [
-  { label: "Active Members",   value: "1,284",    trend: "+12 this month",    trendUp: true  },
-  { label: "Treasury Balance", value: "GMD 2.4M", trend: "Settled 3 days ago", trendUp: null },
-  { label: "Open Compliance",  value: "7",         trend: "2 critical",         trendUp: false },
-  { label: "Pending Docs",     value: "34",        trend: "+8 since yesterday", trendUp: false },
-];
-
 const WING_TILES = [
   { label: "Member Registry",  sub: "View & manage members",    href: "/hq/admin/members",    accent: "#a78bfa" },
   { label: "Treasury",         sub: "Financial controls",       href: "/hq/admin/treasury",   accent: "#34d399" },
@@ -34,32 +28,17 @@ const WING_TILES = [
   { label: "HQ Main",          sub: "Back to headquarters",     href: "/hq/main",             accent: "#D4AF37" },
 ];
 
-const COMPLIANCE_ALERTS = [
-  { id: 1, title: "Unverified host lease — Lot 14, Kololi",  priority: "high",   status: "open",        age: "2d" },
-  { id: 2, title: "Suspicious treasury transfer flagged",    priority: "high",   status: "open",        age: "1d" },
-  { id: 3, title: "KYC document expired — Member #3871",     priority: "medium", status: "in_progress", age: "4d" },
-  { id: 4, title: "Staff access review due — Q3",            priority: "medium", status: "open",        age: "7d" },
-  { id: 5, title: "AML check pending — settlement batch 22", priority: "low",    status: "open",        age: "1d" },
-];
-
-const PRIORITY_COLOR = { high: C.red, medium: C.amber, low: C.muted };
-const STATUS_LABEL   = { open: "Open", in_progress: "In Progress", blocked: "Blocked", done: "Done" };
-const STATUS_COLOR   = { open: C.blue, in_progress: C.amber, blocked: C.red, done: C.emerald };
-
 /* ── Sub-components ──────────────────────────────────────────────────────── */
-
-function MetricCard({ label, value, trend, trendUp }) {
+function MetricCard({ label, value, trend, trendUp, loading }) {
   const tc = trendUp === true ? C.emerald : trendUp === false ? C.red : C.muted;
   const arrow = trendUp === true ? "↑ " : trendUp === false ? "↓ " : "· ";
   return (
     <div style={{ padding: "1rem", border: `1px solid ${C.cardBorder}`, background: C.card }}>
-      <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 8 }}>
-        {label}
+      <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 8 }}>{label}</p>
+      <p style={{ fontSize: 22, fontWeight: 600, color: C.text, marginBottom: 6, lineHeight: 1 }}>
+        {loading ? <span style={{ color: C.dim }}>…</span> : value}
       </p>
-      <p style={{ fontSize: 22, fontWeight: 600, color: C.text, marginBottom: 6, lineHeight: 1 }}>{value}</p>
-      {trend && (
-        <p style={{ fontFamily: "monospace", fontSize: 11, color: tc }}>{arrow}{trend}</p>
-      )}
+      {trend && <p style={{ fontFamily: "monospace", fontSize: 11, color: tc }}>{arrow}{trend}</p>}
     </div>
   );
 }
@@ -73,30 +52,63 @@ function SectionLabel({ title, subtitle }) {
   );
 }
 
-function AlertRow({ task }) {
-  return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 12,
-      padding: "10px 14px", marginBottom: 6,
-      border: `1px solid ${C.cardBorder}`, background: C.card,
-    }}>
-      <span style={{ fontFamily: "monospace", fontSize: 9, color: PRIORITY_COLOR[task.priority], border: `1px solid ${PRIORITY_COLOR[task.priority]}33`, padding: "2px 6px", flexShrink: 0 }}>
-        {task.priority.toUpperCase()}
-      </span>
-      <span style={{ flex: 1, fontSize: 13, color: C.text }}>{task.title}</span>
-      {task.age && <span style={{ fontFamily: "monospace", fontSize: 10, color: C.dim, flexShrink: 0 }}>{task.age}</span>}
-      <span style={{ fontFamily: "monospace", fontSize: 9, color: STATUS_COLOR[task.status], border: `1px solid ${STATUS_COLOR[task.status]}33`, padding: "2px 6px", flexShrink: 0 }}>
-        {STATUS_LABEL[task.status] ?? task.status}
-      </span>
-    </div>
-  );
+function fmt(cents) {
+  if (!cents && cents !== 0) return "—";
+  const gmd = (cents / 100).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+  return `GMD ${gmd}`;
 }
 
 /* ── Page ────────────────────────────────────────────────────────────────── */
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const navigate  = useNavigate();
   const isFounder = user?.role === "founder";
+
+  const [dash,    setDash]    = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const data = await apiClient("dashboard/admin");
+      setDash(data);
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const ts = dash?.treasurySummary;
+
+  const METRICS = [
+    {
+      label:   "Active Members",
+      value:   dash ? dash.totalMembers.toLocaleString() : "…",
+      trend:   dash ? `${dash.pendingMemberships} pending` : null,
+      trendUp: dash ? dash.pendingMemberships === 0 : null,
+    },
+    {
+      label:   "Treasury (USD Reserve)",
+      value:   ts ? `$${(ts.totalUsdReservesCents / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "…",
+      trend:   ts ? `${Math.round((ts.reserveRatio ?? 0) * 100)}% reserve ratio` : null,
+      trendUp: null,
+    },
+    {
+      label:   "Open Risk Events",
+      value:   dash ? String(dash.openRiskEvents) : "…",
+      trend:   dash?.openRiskEvents > 0 ? "Requires attention" : "All clear",
+      trendUp: dash ? dash.openRiskEvents === 0 : null,
+    },
+    {
+      label:   "Open Tickets",
+      value:   dash ? String(dash.openTickets) : "…",
+      trend:   dash?.pendingMemberships > 0 ? `${dash.pendingMemberships} pending review` : null,
+      trendUp: dash ? dash.openTickets === 0 : null,
+    },
+  ];
+
+  const riskEvents = dash?.treasurySummary?.recentTransactions?.slice(0, 5) ?? [];
 
   return (
     <HQWingShell wingLabel="Admin Area" navItems={ADMIN_NAV}>
@@ -111,6 +123,13 @@ export default function AdminDashboard() {
             Admin Dashboard
           </h1>
         </div>
+
+        {error && (
+          <div style={{ padding: "10px 14px", marginBottom: 20, border: `1px solid ${C.red}44`, color: C.red, fontFamily: "monospace", fontSize: 12, display: "flex", justifyContent: "space-between" }}>
+            <span>Error loading dashboard: {error}</span>
+            <button onClick={load} style={{ background: "none", border: "none", color: C.amber, cursor: "pointer", fontFamily: "monospace", fontSize: 11 }}>Retry</button>
+          </div>
+        )}
 
         {/* Quick navigate tiles */}
         <div style={{ marginBottom: 36 }}>
@@ -140,48 +159,75 @@ export default function AdminDashboard() {
 
         {/* Metrics */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 36 }}>
-          {METRICS.map((m) => <MetricCard key={m.label} {...m} />)}
+          {METRICS.map((m) => <MetricCard key={m.label} {...m} loading={loading} />)}
         </div>
 
         {/* Treasury snapshot */}
         <div style={{ marginBottom: 36 }}>
-          <SectionLabel title="Treasury Snapshot" subtitle="Last settlement · 18 Jul 2026" />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <SectionLabel title="Treasury Snapshot" subtitle={ts?.latestRate ? `Rate: 1 USD = ${ts.latestRate.usdToGmd} GMD` : "Live data"} />
+            <button onClick={load} style={{ fontFamily: "monospace", fontSize: 10, background: "none", border: `1px solid ${C.cardBorder}`, color: C.muted, padding: "5px 12px", cursor: "pointer" }}>↺</button>
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
             {[
-              { label: "Inflows (MTD)",  value: "GMD 640,200", color: C.emerald },
-              { label: "Outflows (MTD)", value: "GMD 418,500", color: C.red },
-              { label: "Net Position",   value: "GMD 221,700", color: C.amber },
+              { label: "USD Reserve",          value: ts ? `$${(ts.totalUsdReservesCents / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "…", color: C.emerald },
+              { label: "GMD Operational",      value: ts ? fmt(ts.totalGmdOperationalCents) : "…",                                                              color: C.blue },
+              { label: "Pending Settlements",  value: ts ? fmt(ts.pendingSettlementsCents) : "…",                                                              color: ts?.pendingSettlementsCents > 0 ? C.amber : C.text },
             ].map(s => (
               <div key={s.label} style={{ padding: "1rem", border: `1px solid ${C.cardBorder}`, background: C.card }}>
                 <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, marginBottom: 8 }}>{s.label}</p>
-                <p style={{ fontSize: 18, fontWeight: 600, color: s.color }}>{s.value}</p>
+                <p style={{ fontSize: 18, fontWeight: 600, color: loading ? C.dim : s.color }}>{loading ? "…" : s.value}</p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Compliance alerts */}
+        {/* Platform counts */}
         <div style={{ marginBottom: 36 }}>
-          <SectionLabel title="Compliance Alerts" subtitle="Requires executive attention" />
-          {COMPLIANCE_ALERTS.map(t => <AlertRow key={t.id} task={t} />)}
-        </div>
-
-        {/* Member statistics */}
-        <div style={{ marginBottom: 36 }}>
-          <SectionLabel title="Member Statistics" subtitle="As of today" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+          <SectionLabel title="Platform Overview" subtitle="Live counts across all domains" />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
             {[
-              { label: "Full Members",   value: "1,284" },
-              { label: "Tenants",        value: "891" },
-              { label: "Hosts",          value: "393" },
-              { label: "Pending Review", value: "47", accent: true },
+              { label: "Members",      value: dash?.totalMembers        },
+              { label: "Drivers",      value: dash?.totalDrivers        },
+              { label: "Active Rides", value: dash?.activeRides         },
+              { label: "Listings",     value: dash?.totalLandListings   },
+              { label: "Construction", value: dash?.totalConstructionProjects },
+              { label: "Marketplace",  value: dash?.totalMarketplaceListings  },
+              { label: "Youth Records",value: dash?.totalYouthRecords   },
+              { label: "Leads",        value: dash?.totalProspectLeads  },
             ].map(s => (
-              <div key={s.label} style={{ padding: "1rem", border: `1px solid ${C.cardBorder}`, background: C.card, textAlign: "center" }}>
-                <p style={{ fontSize: 24, fontWeight: 600, color: s.accent ? C.amber : C.text, marginBottom: 6 }}>{s.value}</p>
+              <div key={s.label} style={{ padding: "12px 14px", border: `1px solid ${C.cardBorder}`, background: C.card, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{s.label}</p>
+                <p style={{ fontSize: 16, fontWeight: 600, color: C.text }}>{loading ? "…" : (s.value ?? 0).toLocaleString()}</p>
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Recent transactions */}
+        <div style={{ marginBottom: 36 }}>
+          <SectionLabel title="Recent Treasury Activity" subtitle="Last 5 transactions" />
+          {loading ? (
+            <p style={{ fontFamily: "monospace", fontSize: 12, color: C.muted }}>Loading…</p>
+          ) : riskEvents.length === 0 ? (
+            <p style={{ fontFamily: "monospace", fontSize: 12, color: C.muted }}>No transactions recorded yet.</p>
+          ) : (
+            riskEvents.map((t, i) => (
+              <div key={t.id ?? i} style={{
+                display: "flex", alignItems: "center", gap: 12,
+                padding: "10px 14px", marginBottom: 6,
+                border: `1px solid ${C.cardBorder}`, background: C.card,
+              }}>
+                <span style={{ fontFamily: "monospace", fontSize: 9, color: t.type === "deposit" ? C.emerald : C.amber, border: `1px solid ${t.type === "deposit" ? C.emerald : C.amber}33`, padding: "2px 6px", flexShrink: 0, textTransform: "uppercase" }}>
+                  {t.type}
+                </span>
+                <span style={{ flex: 1, fontSize: 13, color: C.text }}>{t.description}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 11, color: C.dim, flexShrink: 0 }}>
+                  {fmt(t.amountCents)}
+                </span>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Founder access point */}

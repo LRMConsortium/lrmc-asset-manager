@@ -1,141 +1,135 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import HQWingShell from "../HQWingShell";
-import SectionHeader from "../../../components/hq/SectionHeader";
-import MetricCard from "../../../components/hq/MetricCard";
 import { BACKOFFICE_NAV } from "./_nav";
+import { apiClient } from "../../../shared/utils/apiClient";
 
-const TRIGGERS = [
-  {
-    id: "TRG-01", name: "KYC Expiry Alert",
-    desc: "Notify member and assign staff task 30 days before KYC expiry.",
-    status: "active", lastRun: "21 Jul 2026 · 06:00", runs: 1284,
-  },
-  {
-    id: "TRG-02", name: "Intake Auto-Assignment",
-    desc: "Round-robin assign new intake cases to available staff.",
-    status: "active", lastRun: "21 Jul 2026 · 08:43", runs: 89,
-  },
-  {
-    id: "TRG-03", name: "Overdue Task Escalation",
-    desc: "Escalate any task open >5 days with no update to senior staff.",
-    status: "active", lastRun: "20 Jul 2026 · 18:00", runs: 14,
-  },
-  {
-    id: "TRG-04", name: "Settlement Pre-Check",
-    desc: "Run balance reconciliation 24 hours before scheduled settlement.",
-    status: "paused", lastRun: "01 Jul 2026 · 12:00", runs: 22,
-  },
-  {
-    id: "TRG-05", name: "Host Confirmation Reminder",
-    desc: "Re-send host confirmation request if no response within 48 hours.",
-    status: "active", lastRun: "21 Jul 2026 · 09:00", runs: 31,
-  },
-];
+const C = {
+  card: "rgba(255,255,255,0.03)", border: "rgba(148,163,184,0.08)",
+  hover: "rgba(255,255,255,0.05)", text: "#e2e8f0", muted: "#64748b",
+  dim: "#334155", amber: "#fbbf24", emerald: "#34d399", red: "#f87171",
+  blue: "#60a5fa", divider: "rgba(148,163,184,0.06)",
+};
 
 const ROUTING_RULES = [
-  { condition: "Document type = KYC",       route: "→ KYC Review Queue", priority: 1 },
-  { condition: "Document type = Contract",  route: "→ Contracts Team",   priority: 2 },
-  { condition: "Status = Escalated",        route: "→ Admin Escalation",  priority: 1 },
-  { condition: "Applicant type = Host",     route: "→ Host Onboarding",   priority: 3 },
-  { condition: "Risk score > 75",           route: "→ Risk Review",        priority: 1 },
+  { trigger: "KYC submitted",         route: "Intake → Document Review",     assignee: "Backoffice Staff" },
+  { trigger: "KYC approved",          route: "Document Review → Activation", assignee: "Admin" },
+  { trigger: "KYC rejected",          route: "Document Review → Case Files", assignee: "Backoffice Staff" },
+  { trigger: "Membership suspended",  route: "Active → Case Files",          assignee: "Backoffice Staff" },
+  { trigger: "Payment confirmed",     route: "Pending → Intake Queue",       assignee: "Auto" },
 ];
 
 export default function BackofficeAutomation() {
-  const [triggers, setTriggers] = useState(TRIGGERS);
+  const [auditLog, setAuditLog]   = useState([]);
+  const [loading,  setLoading]    = useState(true);
+  const [error,    setError]      = useState(null);
+  const [triggers, setTriggers]   = useState({
+    kyc_submitted:  true,
+    kyc_approved:   true,
+    kyc_rejected:   true,
+    member_suspend: true,
+    payment_done:   false,
+  });
 
-  const toggleTrigger = (id) => {
-    setTriggers((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, status: t.status === "active" ? "paused" : "active" }
-          : t
-      )
-    );
-  };
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const data = await apiClient("backoffice/rbac/audit-log/all");
+      const log = data.auditLog ?? data.logs ?? data.entries ?? [];
+      setAuditLog(log.slice(0, 20));
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const toggle = (key) => setTriggers(t => ({ ...t, [key]: !t[key] }));
+
+  const TRIGGER_CARDS = [
+    { key: "kyc_submitted",  label: "KYC Submitted",        desc: "Auto-route to document review queue" },
+    { key: "kyc_approved",   label: "KYC Approved",         desc: "Auto-activate pending membership" },
+    { key: "kyc_rejected",   label: "KYC Rejected",         desc: "Auto-open case file and notify staff" },
+    { key: "member_suspend", label: "Member Suspended",     desc: "Auto-create case and alert admin" },
+    { key: "payment_done",   label: "Payment Confirmed",    desc: "Auto-advance to intake queue" },
+  ];
+
+  const fmt = (d) => d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 
   return (
-    <HQWingShell wingLabel="Back Office" navItems={BACKOFFICE_NAV}>
-      <div className="max-w-5xl mx-auto space-y-8">
-        <div>
-          <p className="text-xs font-mono text-gray-600 uppercase tracking-widest mb-1">Back Office</p>
-          <h1 className="text-xl font-serif font-semibold text-gray-100">Automation</h1>
+    <HQWingShell wingLabel="Backoffice" navItems={BACKOFFICE_NAV} mode="backoffice">
+      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
+
+        {/* Heading */}
+        <div style={{ marginBottom: 28 }}>
+          <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 6 }}>Backoffice</p>
+          <h1 style={{ fontFamily: "Georgia, serif", fontSize: 20, fontWeight: 600, color: C.text }}>Workflow Automation</h1>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <MetricCard label="Active Triggers" value="4"   trend="1 paused" trendUp={null} />
-          <MetricCard label="Runs Today"      value="12"  trend="All successful" trendUp={true} />
-          <MetricCard label="Tasks Auto-Created" value="38" trend="This month" trendUp={true} />
-          <MetricCard label="Routing Rules"   value="5"   trend="All active" trendUp={null} />
+        {/* Metrics */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12, marginBottom: 32 }}>
+          {[
+            { label: "Active Triggers",  value: Object.values(triggers).filter(Boolean).length, color: C.emerald },
+            { label: "Routing Rules",    value: ROUTING_RULES.length,                            color: C.text },
+            { label: "Audit Events",     value: loading ? "…" : auditLog.length,                 color: C.text },
+            { label: "Auto-routed (24h)",value: loading ? "…" : auditLog.filter(e => {
+                const d = new Date(e.created_at);
+                return Date.now() - d.getTime() < 86400000;
+              }).length, color: C.blue },
+          ].map(m => (
+            <div key={m.label} style={{ padding: "1rem", border: `1px solid ${C.border}`, background: C.card }}>
+              <p style={{ fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 8 }}>{m.label}</p>
+              <p style={{ fontSize: 24, fontWeight: 600, color: m.color }}>{m.value}</p>
+            </div>
+          ))}
         </div>
+
+        {error && <div style={{ padding: "10px 14px", marginBottom: 16, border: `1px solid ${C.red}44`, color: C.red, fontFamily: "monospace", fontSize: 12 }}>Error: {error}</div>}
 
         {/* Workflow triggers */}
-        <div>
-          <SectionHeader title="Workflow Triggers" subtitle="Automated event-driven actions" />
-          <div className="space-y-3">
-            {triggers.map((t) => (
-              <div
-                key={t.id}
-                className={`flex items-start gap-4 p-4 rounded-xl border transition-colors ${
-                  t.status === "active"
-                    ? "border-white/8 bg-white/3"
-                    : "border-white/5 bg-white/1 opacity-60"
-                }`}
-              >
-                {/* Toggle */}
-                <button
-                  onClick={() => toggleTrigger(t.id)}
-                  title={t.status === "active" ? "Pause" : "Activate"}
-                  className={`mt-0.5 flex-shrink-0 w-9 h-5 rounded-full transition-colors relative ${
-                    t.status === "active" ? "bg-amber-500" : "bg-white/15"
-                  }`}
-                >
-                  <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${
-                    t.status === "active" ? "left-4" : "left-0.5"
-                  }`} />
-                </button>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <p className="text-sm font-semibold text-gray-200">{t.name}</p>
-                    <span className="text-[10px] font-mono text-gray-700">{t.id}</span>
-                  </div>
-                  <p className="text-xs text-gray-600 leading-relaxed mb-2">{t.desc}</p>
-                  <div className="flex gap-4 text-xs font-mono text-gray-700">
-                    <span>Last run: <span className="text-gray-600">{t.lastRun}</span></span>
-                    <span>Total runs: <span className="text-gray-600">{t.runs.toLocaleString()}</span></span>
-                  </div>
+        <div style={{ marginBottom: 36 }}>
+          <div style={{ marginBottom: 14 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Workflow Triggers</p>
+            <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, marginTop: 2 }}>Toggle automated workflows on or off</p>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 10 }}>
+            {TRIGGER_CARDS.map(t => (
+              <div key={t.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", border: `1px solid ${triggers[t.key] ? C.blue + "33" : C.border}`, background: triggers[t.key] ? "rgba(96,165,250,0.04)" : C.card }}>
+                <div>
+                  <p style={{ fontSize: 13, color: C.text, marginBottom: 3 }}>{t.label}</p>
+                  <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted }}>{t.desc}</p>
                 </div>
+                <button onClick={() => toggle(t.key)} style={{
+                  fontFamily: "monospace", fontSize: 9, letterSpacing: "0.1em",
+                  border: `1px solid ${triggers[t.key] ? C.blue + "66" : C.border}`,
+                  background: triggers[t.key] ? C.blue + "22" : "none",
+                  color: triggers[t.key] ? C.blue : C.muted,
+                  padding: "4px 12px", cursor: "pointer", flexShrink: 0,
+                }}>{triggers[t.key] ? "ON" : "OFF"}</button>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Auto-routing rules */}
-        <div>
-          <SectionHeader title="Auto-Routing Rules" subtitle="Condition-based document and task routing" />
-          <div className="rounded-xl border border-white/8 overflow-hidden">
-            <table className="w-full text-sm">
+        {/* Routing rules */}
+        <div style={{ marginBottom: 36 }}>
+          <div style={{ marginBottom: 14 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Auto-Routing Rules</p>
+            <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, marginTop: 2 }}>How events are routed to queues and staff</p>
+          </div>
+          <div style={{ border: `1px solid ${C.border}` }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
               <thead>
-                <tr className="border-b border-white/8 bg-white/3">
-                  {["Priority", "Condition", "Route"].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-mono text-gray-600 uppercase tracking-wider">{h}</th>
+                <tr style={{ borderBottom: `1px solid ${C.border}`, background: C.card }}>
+                  {["Trigger","Route","Assignee"].map(h => (
+                    <th key={h} style={{ textAlign: "left", padding: "10px 14px", fontFamily: "monospace", fontSize: 9, color: C.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
-                {ROUTING_RULES.map((r) => (
-                  <tr key={r.condition} className="hover:bg-white/3 transition-colors">
-                    <td className="px-4 py-3">
-                      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                        r.priority === 1
-                          ? "text-red-400 bg-red-500/10 border-red-500/20"
-                          : r.priority === 2
-                          ? "text-amber-400 bg-amber-500/10 border-amber-500/20"
-                          : "text-gray-500 bg-white/5 border-white/10"
-                      }`}>P{r.priority}</span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-400 font-mono text-xs">{r.condition}</td>
-                    <td className="px-4 py-3 text-amber-400 font-mono text-xs">{r.route}</td>
+              <tbody>
+                {ROUTING_RULES.map((r, i) => (
+                  <tr key={i} style={{ borderBottom: `1px solid ${C.divider}` }}>
+                    <td style={{ padding: "10px 14px", color: C.amber, fontFamily: "monospace", fontSize: 11 }}>{r.trigger}</td>
+                    <td style={{ padding: "10px 14px", color: C.text, fontSize: 12 }}>{r.route}</td>
+                    <td style={{ padding: "10px 14px", color: C.muted, fontFamily: "monospace", fontSize: 11 }}>{r.assignee}</td>
                   </tr>
                 ))}
               </tbody>
@@ -143,20 +137,23 @@ export default function BackofficeAutomation() {
           </div>
         </div>
 
-        {/* Staff task automation */}
+        {/* RBAC activity log */}
         <div>
-          <SectionHeader title="Staff Task Automation" subtitle="Recently auto-created tasks" />
-          <div className="space-y-2">
-            {[
-              { task: "KYC expiry reminder sent to MBR-3871", trigger: "TRG-01", time: "06:00" },
-              { task: "Intake CASE-043 assigned to A. Ceesay", trigger: "TRG-02", time: "08:43" },
-              { task: "Host confirmation resent — Mariama Sowe", trigger: "TRG-05", time: "09:00" },
-            ].map((e) => (
-              <div key={e.task} className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-white/5 bg-white/2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
-                <span className="flex-1 text-xs text-gray-400">{e.task}</span>
-                <span className="text-[10px] font-mono text-gray-700">{e.trigger}</span>
-                <span className="text-[10px] font-mono text-gray-700">{e.time}</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <div>
+              <p style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Recent Activity Log</p>
+              <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, marginTop: 2 }}>System & RBAC events (last 20)</p>
+            </div>
+            <button onClick={load} style={{ fontFamily: "monospace", fontSize: 10, background: "none", border: `1px solid ${C.border}`, color: C.muted, padding: "6px 12px", cursor: "pointer" }}>↺ Refresh</button>
+          </div>
+          <div style={{ border: `1px solid ${C.border}` }}>
+            {loading && <p style={{ padding: "2rem", textAlign: "center", fontFamily: "monospace", fontSize: 12, color: C.muted }}>Loading…</p>}
+            {!loading && auditLog.length === 0 && <p style={{ padding: "2rem", textAlign: "center", fontFamily: "monospace", fontSize: 12, color: C.muted }}>No activity recorded yet.</p>}
+            {auditLog.map((e, i) => (
+              <div key={e.id ?? i} style={{ display: "flex", gap: 16, alignItems: "center", padding: "10px 14px", borderBottom: `1px solid ${C.divider}` }}>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: C.blue, minWidth: 160 }}>{e.action ?? "—"}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, flex: 1 }}>{e.role ?? "—"} · {e.permission ?? "—"}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: C.dim, flexShrink: 0 }}>{fmt(e.created_at)}</span>
               </div>
             ))}
           </div>
