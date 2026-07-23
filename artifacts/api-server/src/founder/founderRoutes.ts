@@ -1013,24 +1013,29 @@ export function mountFounderEngineRoutes(router: Router): void {
         const idList = nonStaffIds.join(",");
 
         // Step 2: delete all FK-dependent rows for non-staff users (order matters)
-        await db.execute(sql.raw(`DELETE FROM auth_tokens         WHERE user_id        IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM user_roles          WHERE user_id        IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM rbac_audit_log      WHERE actor_user_id  IN (${idList}) OR target_user_id IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM memberships         WHERE user_id        IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM internal_tickets    WHERE created_by_id  IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM internal_messages   WHERE sender_id      IN (${idList}) OR recipient_id IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM assets              WHERE owner_id       IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM digital_product_purchases WHERE buyer_id IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM digital_products    WHERE seller_id      IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM ads                 WHERE advertiser_id  IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM marketplace_listings WHERE seller_id     IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM rides               WHERE rider_id       IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM drivers             WHERE user_id        IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM construction_contractors WHERE user_id   IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM land_transactions   WHERE buyer_id       IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM land_listings       WHERE seller_id      IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM property_listings   WHERE owner_id       IN (${idList})`));
-        await db.execute(sql.raw(`DELETE FROM youth_employment_records WHERE user_id   IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM auth_tokens              WHERE user_id        IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM user_roles               WHERE user_id        IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM rbac_audit_log           WHERE actor_user_id  IN (${idList}) OR target_user_id IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM memberships              WHERE user_id        IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM internal_tickets         WHERE created_by_id  IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM internal_messages        WHERE sender_id      IN (${idList}) OR recipient_id IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM assets                   WHERE owner_id       IN (${idList})`));
+        // digital_product_purchases refs both buyer (user) and product — delete purchases first
+        await db.execute(sql.raw(`DELETE FROM digital_product_purchases WHERE buyer_id      IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM digital_products         WHERE seller_id      IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM ads                      WHERE advertiser_id  IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM marketplace_listings     WHERE seller_id      IN (${idList})`));
+        // rides refs both rider (user) and driver — delete rides before drivers
+        await db.execute(sql.raw(`DELETE FROM rides                    WHERE rider_id       IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM drivers                  WHERE user_id        IN (${idList})`));
+        // construction_projects refs contractors — delete projects before contractors
+        await db.execute(sql.raw(`DELETE FROM construction_projects    WHERE contractor_id  IN (SELECT id FROM construction_contractors WHERE user_id IN (${idList}))`));
+        await db.execute(sql.raw(`DELETE FROM construction_contractors WHERE user_id        IN (${idList})`));
+        // land_transactions refs land_listings — delete transactions before listings
+        await db.execute(sql.raw(`DELETE FROM land_transactions        WHERE buyer_id       IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM land_listings            WHERE seller_id      IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM property_listings        WHERE owner_id       IN (${idList})`));
+        await db.execute(sql.raw(`DELETE FROM youth_employment_records WHERE user_id        IN (${idList})`));
 
         // Step 3: delete the non-staff users themselves
         await db.execute(sql.raw(`DELETE FROM users WHERE id IN (${idList})`));
