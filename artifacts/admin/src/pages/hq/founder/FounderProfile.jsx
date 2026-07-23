@@ -175,7 +175,7 @@ function PersonalTab({ profile, onSaved }) {
         <SovInput label="Phone" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
         <SovInput label="Email" value={profile?.email ?? ""} readOnly />
         <SovInput label="Member Since" value={fmtShort(profile?.createdAt)} readOnly />
-        <SovInput label="Title" value="Founder & Sovereign Principal" readOnly />
+        <SovInput label="Title" value="Founder & C.E.O." readOnly />
       </div>
 
       <div style={{ marginTop: 8 }}>
@@ -647,7 +647,7 @@ export default function FounderProfile() {
               {profile?.fullName ?? user?.fullName ?? "Founder"}
             </p>
             <p style={{ fontFamily: "monospace", fontSize: 10, color: C.muted, letterSpacing: "0.14em", textTransform: "uppercase" }}>
-              Founder &amp; Sovereign Principal · LRMC
+              Founder &amp; C.E.O. · LRMC
             </p>
           </div>
         </div>
