@@ -80,7 +80,7 @@ function RoleRedirect() {
 
 export default function AppRouter() {
   return (
-    <BrowserRouter basename="/admin">
+    <BrowserRouter basename="/">
       <Routes>
         {/* ── Legacy role dashboards ─────────────────────────────────────── */}
         <Route path="/" element={<RoleAccessHome />} />
