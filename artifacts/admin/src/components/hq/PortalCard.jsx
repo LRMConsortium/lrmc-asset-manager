@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 
 /**
  * PortalCard — a navigable card linking to a sub-section within an HQ wing.

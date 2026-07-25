@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 
 const C = {
   bg:     "#080c14",
@@ -10,7 +10,7 @@ const C = {
 };
 
 export default function HQLanding() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
 
   return (
     <div style={{ minHeight: "100vh", background: C.bg, color: C.white, display: "flex", flexDirection: "column" }}>

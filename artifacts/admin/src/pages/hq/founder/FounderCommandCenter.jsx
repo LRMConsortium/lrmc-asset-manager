@@ -14,7 +14,7 @@
  * No nav entry. No sidebar entry. No breadcrumbs.
  */
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 import { useAuth } from "../../../context/AuthContext";
 import { apiClient } from "../../../shared/utils/apiClient";
 

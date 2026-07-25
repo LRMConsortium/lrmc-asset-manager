@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "../../context/AuthContext";
 import { apiClient } from "../../shared/utils/apiClient";
 
@@ -67,7 +67,7 @@ const PORTALS = [
 
 export default function HQMain() {
   const { user, role } = useAuth();
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
 
   const handleLogout = async () => {
     try {

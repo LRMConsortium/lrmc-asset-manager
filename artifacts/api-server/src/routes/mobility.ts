@@ -16,6 +16,7 @@ import {
   UpdateRideResponse,
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
+import { requireApprovedMembership } from "../middlewares/requireApprovedMembership";
 
 const router: IRouter = Router();
 
@@ -122,7 +123,7 @@ router.patch("/drivers/:id", requireAuth, async (req, res): Promise<void> => {
  * - Registered driver: all "requested" rides (so they can accept) + their own assigned rides
  * - Rider: only their own rides
  */
-router.get("/rides", requireAuth, async (req, res): Promise<void> => {
+router.get("/rides", requireAuth, requireApprovedMembership, async (req, res): Promise<void> => {
   const isAdmin =
     req.session.role === "admin" ||
     req.session.role === "founder" ||

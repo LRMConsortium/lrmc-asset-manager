@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Switch, Route } from "wouter";
 import BackofficeLayout from "./layout/BackofficeLayout";
 
 import TasksHome from "./modules/Tasks/TasksHome";
@@ -20,26 +20,26 @@ import RBACPermissionsEditor from "./modules/RBAC/RBACPermissionsEditor";
 export default function BackofficeApp() {
   return (
     <BackofficeLayout>
-      <Routes>
-        <Route path="tasks" element={<TasksHome />} />
-        <Route path="documents" element={<DocumentManagerHome />} />
-        <Route path="cases" element={<CasesHome />} />
-        <Route path="workflows" element={<WorkflowsHome />} />
-        <Route path="support" element={<SupportCenterHome />} />
-        <Route path="products" element={<ProductCatalogHome />} />
-        <Route path="communications" element={<CommunicationsCenterHome />} />
-        <Route path="hr" element={<HRHome />} />
-        <Route path="finance" element={<FinanceOperationsHome />} />
-        <Route path="compliance" element={<ComplianceCenterHome />} />
-        <Route path="analytics" element={<AnalyticsHome />} />
-        <Route path="system-logs" element={<SystemLogsHome />} />
-        <Route path="settings" element={<SettingsHome />} />
-        <Route path="branding" element={<BrandingHome />} />
-        <Route path="rbac" element={<RBACPermissionsEditor />} />
+      <Switch>
+        <Route path="/backoffice/control/tasks" component={TasksHome} />
+        <Route path="/backoffice/control/documents" component={DocumentManagerHome} />
+        <Route path="/backoffice/control/cases" component={CasesHome} />
+        <Route path="/backoffice/control/workflows" component={WorkflowsHome} />
+        <Route path="/backoffice/control/support" component={SupportCenterHome} />
+        <Route path="/backoffice/control/products" component={ProductCatalogHome} />
+        <Route path="/backoffice/control/communications" component={CommunicationsCenterHome} />
+        <Route path="/backoffice/control/hr" component={HRHome} />
+        <Route path="/backoffice/control/finance" component={FinanceOperationsHome} />
+        <Route path="/backoffice/control/compliance" component={ComplianceCenterHome} />
+        <Route path="/backoffice/control/analytics" component={AnalyticsHome} />
+        <Route path="/backoffice/control/system-logs" component={SystemLogsHome} />
+        <Route path="/backoffice/control/settings" component={SettingsHome} />
+        <Route path="/backoffice/control/branding" component={BrandingHome} />
+        <Route path="/backoffice/control/rbac" component={RBACPermissionsEditor} />
 
         {/* Default */}
-        <Route path="*" element={<TasksHome />} />
-      </Routes>
+        <Route component={TasksHome} />
+      </Switch>
     </BackofficeLayout>
   );
 }

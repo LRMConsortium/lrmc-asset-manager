@@ -1,7 +1,7 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 
 export default function BackofficeSidebar() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
 
   const items = [
     { label: "Tasks", path: "/backoffice/control/tasks" },

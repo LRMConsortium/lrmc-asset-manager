@@ -8,7 +8,7 @@
  *   #0A0A0A bg · #D4AF37 gold · #FFB000 amber · Georgia serif
  */
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 import { useAuth } from "../../../context/AuthContext";
 import { apiClient } from "../../../shared/utils/apiClient";
 

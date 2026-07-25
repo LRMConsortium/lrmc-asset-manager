@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "../../context/AuthContext";
 import { apiClient } from "../../shared/utils/apiClient";
 
@@ -65,9 +65,23 @@ const WING_THEMES = {
   },
 };
 
+/** NavLink replacement — uses wouter useLocation for active detection */
+function ActiveLink({ to, end = false, style, children, ...props }) {
+  const [location] = useLocation();
+  const isActive = end
+    ? location === to
+    : location === to || location.startsWith(to + "/");
+  const computedStyle = typeof style === "function" ? style({ isActive }) : style;
+  return (
+    <Link to={to} style={computedStyle} {...props}>
+      {children}
+    </Link>
+  );
+}
+
 export default function HQWingShell({ wingLabel, navItems, children, mode = "admin" }) {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const t = WING_THEMES[mode] ?? WING_THEMES.admin;
 
   const handleLogout = async () => {
@@ -129,7 +143,7 @@ export default function HQWingShell({ wingLabel, navItems, children, mode = "adm
           padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.125rem", flexShrink: 0,
         }}>
           {navItems.map((item) => (
-            <NavLink
+            <ActiveLink
               key={item.href}
               to={item.href}
               end={item.end ?? false}
@@ -156,7 +170,7 @@ export default function HQWingShell({ wingLabel, navItems, children, mode = "adm
             >
               <span style={{ width: "1rem", height: "1rem", flexShrink: 0 }}>{item.icon}</span>
               {item.label}
-            </NavLink>
+            </ActiveLink>
           ))}
         </nav>
 

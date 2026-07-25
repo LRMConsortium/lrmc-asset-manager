@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Switch, Route } from "wouter";
 import AdminLayout from "./layout/AdminLayout";
 
 // Module placeholders
@@ -17,22 +17,22 @@ import RegionControlHome from "./modules/RegionControl/RegionControlHome";
 export default function AdminApp() {
   return (
     <AdminLayout>
-      <Routes>
-        <Route path="members" element={<MembersHome />} />
-        <Route path="finance" element={<FinanceHome />} />
-        <Route path="marketplace" element={<MarketplaceHome />} />
-        <Route path="backoffice" element={<BackOfficeHome />} />
-        <Route path="communications" element={<CommunicationsHome />} />
-        <Route path="security" element={<SecurityHome />} />
-        <Route path="content" element={<ContentHome />} />
-        <Route path="analytics" element={<AnalyticsHome />} />
-        <Route path="system" element={<SystemHome />} />
-        <Route path="governance" element={<GovernanceHome />} />
-        <Route path="regions" element={<RegionControlHome />} />
+      <Switch>
+        <Route path="/admin/control/members" component={MembersHome} />
+        <Route path="/admin/control/finance" component={FinanceHome} />
+        <Route path="/admin/control/marketplace" component={MarketplaceHome} />
+        <Route path="/admin/control/backoffice" component={BackOfficeHome} />
+        <Route path="/admin/control/communications" component={CommunicationsHome} />
+        <Route path="/admin/control/security" component={SecurityHome} />
+        <Route path="/admin/control/content" component={ContentHome} />
+        <Route path="/admin/control/analytics" component={AnalyticsHome} />
+        <Route path="/admin/control/system" component={SystemHome} />
+        <Route path="/admin/control/governance" component={GovernanceHome} />
+        <Route path="/admin/control/regions" component={RegionControlHome} />
 
         {/* Default */}
-        <Route path="*" element={<MembersHome />} />
-      </Routes>
+        <Route component={MembersHome} />
+      </Switch>
     </AdminLayout>
   );
 }

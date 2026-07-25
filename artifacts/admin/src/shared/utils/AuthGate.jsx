@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Redirect } from "wouter";
 import useAuth from "../hooks/useAuth";
 
 /**
@@ -19,17 +19,17 @@ export default function AuthGate({ role, children }) {
 
   // Not logged in → redirect to InfoPage
   if (!loggedIn) {
-    return <Navigate to="/admin" replace />;
+    return <Redirect to="/admin" />;
   }
 
   // Admin-only routes
   if (role === "admin" && !isAdmin) {
-    return <Navigate to="/admin" replace />;
+    return <Redirect to="/admin" />;
   }
 
   // Staff-only routes
   if (role === "staff" && !(isStaff || isAdmin)) {
-    return <Navigate to="/admin" replace />;
+    return <Redirect to="/admin" />;
   }
 
   // Allowed → render children

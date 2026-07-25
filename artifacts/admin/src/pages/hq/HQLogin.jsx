@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, Link } from "wouter";
 import { apiClient } from "../../shared/utils/apiClient";
 import { useAuth } from "../../context/AuthContext";
 
 export default function HQLogin() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const { reload } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

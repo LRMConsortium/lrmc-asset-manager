@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, Link } from "wouter";
 import HQWingShell from "../HQWingShell";
 import { ADMIN_NAV } from "./_nav";
 import { useAuth } from "../../../context/AuthContext";
@@ -62,7 +62,7 @@ function fmt(cents) {
 /* ── Page ────────────────────────────────────────────────────────────────── */
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const navigate  = useNavigate();
+  const [, navigate]  = useLocation();
   const isFounder = user?.role === "founder";
 
   const [dash,    setDash]    = useState(null);

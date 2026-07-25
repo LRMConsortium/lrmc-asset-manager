@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Router, Switch, Route, Redirect } from "wouter";
 import { useAuth } from "../context/AuthContext";
 import RoleAccessHome from "../components/RoleAccessHome";
 import ProtectedRoute from "../components/ProtectedRoute";
@@ -64,83 +64,135 @@ function RoleRedirect() {
 
   if (loading) return null;
 
-  if (!user) return <Navigate to="/hq/login" replace />;
+  if (!user) return <Redirect to="/hq/login" />;
 
   if (user.role === "founder" || user.role === "admin" || user.role === "executive") {
-    return <Navigate to="/hq/admin" replace />;
+    return <Redirect to="/hq/admin" />;
   }
 
   if (user.role === "staff" || user.role === "hq") {
-    return <Navigate to="/hq/backoffice" replace />;
+    return <Redirect to="/hq/backoffice" />;
   }
 
   // member / client
-  return <Navigate to="/hq/members" replace />;
+  return <Redirect to="/hq/members" />;
 }
 
 export default function AppRouter() {
   return (
-    <BrowserRouter basename="/">
-      <Routes>
+    <Router>
+      <Switch>
         {/* ── Legacy role dashboards ─────────────────────────────────────── */}
-        <Route path="/" element={<RoleAccessHome />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/unauthorized" element={<Unauthorized />} />
+        <Route path="/"><RoleAccessHome /></Route>
+        <Route path="/login"><Login /></Route>
+        <Route path="/unauthorized"><Unauthorized /></Route>
 
-        <Route path="/admin"     element={<Navigate to="/hq/admin"     replace />} />
-        <Route path="/founder"   element={<Navigate to="/hq/founder"   replace />} />
-        <Route path="/executive" element={<Navigate to="/hq/admin"     replace />} />
-        <Route path="/staff"     element={<Navigate to="/hq/backoffice" replace />} />
-        <Route path="/client"    element={<Navigate to="/hq/members"   replace />} />
+        <Route path="/admin"><Redirect to="/hq/admin" /></Route>
+        <Route path="/founder"><Redirect to="/hq/founder" /></Route>
+        <Route path="/executive"><Redirect to="/hq/admin" /></Route>
+        <Route path="/staff"><Redirect to="/hq/backoffice" /></Route>
+        <Route path="/client"><Redirect to="/hq/members" /></Route>
 
-        <Route path="/dashboard"        element={<ProtectedRoute allow={EXECUTIVE}><AdminDashboardPage /></ProtectedRoute>} />
-        <Route path="/audit-log"        element={<ProtectedRoute allow={EXECUTIVE}><AuditLogPage /></ProtectedRoute>} />
-        <Route path="/documents/review" element={<ProtectedRoute allow={STAFF_UP}><DocumentReviewCenter /></ProtectedRoute>} />
+        <Route path="/dashboard">
+          <ProtectedRoute allow={EXECUTIVE}><AdminDashboardPage /></ProtectedRoute>
+        </Route>
+        <Route path="/audit-log">
+          <ProtectedRoute allow={EXECUTIVE}><AuditLogPage /></ProtectedRoute>
+        </Route>
+        <Route path="/documents/review">
+          <ProtectedRoute allow={STAFF_UP}><DocumentReviewCenter /></ProtectedRoute>
+        </Route>
 
         {/* ── HQ public shell ────────────────────────────────────────────── */}
-        <Route path="/hq"        element={<HQLanding />} />
-        <Route path="/hq/lobby"  element={<HQLobby />} />
-        <Route path="/hq/login"  element={<HQLogin />} />
-        <Route path="/hq/main"   element={<ProtectedRoute allow={EXECUTIVE}><HQMain /></ProtectedRoute>} />
+        <Route path="/hq"><HQLanding /></Route>
+        <Route path="/hq/lobby"><HQLobby /></Route>
+        <Route path="/hq/login"><HQLogin /></Route>
+        <Route path="/hq/main">
+          <ProtectedRoute allow={EXECUTIVE}><HQMain /></ProtectedRoute>
+        </Route>
 
         {/* Convenience sub-portals reachable from HQMain cards */}
-        <Route path="/hq/public"    element={<RoleAccessHome />} />
-        <Route path="/hq/members"   element={<ProtectedRoute allow={["member", ...STAFF_UP]}><ClientDashboard /></ProtectedRoute>} />
+        <Route path="/hq/public"><RoleAccessHome /></Route>
+        <Route path="/hq/members">
+          <ProtectedRoute allow={["member", ...STAFF_UP]}><ClientDashboard /></ProtectedRoute>
+        </Route>
 
         {/* ── Founder Command Center — sovereign apex, hidden access ────── */}
-        <Route path="/hq/founder"          element={<ProtectedRoute allow={["founder"]}><FounderCommandCenter /></ProtectedRoute>} />
-        <Route path="/hq/founder/profile"  element={<ProtectedRoute allow={["founder"]}><FounderProfile /></ProtectedRoute>} />
-        <Route path="/hq/founder/cleanup"  element={<ProtectedRoute allow={["founder"]}><FounderCleanup /></ProtectedRoute>} />
+        <Route path="/hq/founder">
+          <ProtectedRoute allow={["founder"]}><FounderCommandCenter /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/founder/profile">
+          <ProtectedRoute allow={["founder"]}><FounderProfile /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/founder/cleanup">
+          <ProtectedRoute allow={["founder"]}><FounderCleanup /></ProtectedRoute>
+        </Route>
 
         {/* ── HQ Admin Area (requireExecutive = admin | founder) ─────────── */}
-        <Route path="/hq/admin"            element={<ProtectedRoute allow={EXECUTIVE}><HQAdminDashboard /></ProtectedRoute>} />
-        <Route path="/hq/admin/members"    element={<ProtectedRoute allow={EXECUTIVE}><HQAdminMembers /></ProtectedRoute>} />
-        <Route path="/hq/admin/treasury"   element={<ProtectedRoute allow={EXECUTIVE}><TreasuryDashboard /></ProtectedRoute>} />
-        <Route path="/hq/admin/documents"  element={<ProtectedRoute allow={EXECUTIVE}><HQAdminDocuments /></ProtectedRoute>} />
-        <Route path="/hq/admin/compliance" element={<ProtectedRoute allow={EXECUTIVE}><HQAdminCompliance /></ProtectedRoute>} />
-        <Route path="/hq/admin/mobility"   element={<ProtectedRoute allow={EXECUTIVE}><HQAdminMobility  /></ProtectedRoute>} />
+        <Route path="/hq/admin">
+          <ProtectedRoute allow={EXECUTIVE}><HQAdminDashboard /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/members">
+          <ProtectedRoute allow={EXECUTIVE}><HQAdminMembers /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/treasury">
+          <ProtectedRoute allow={EXECUTIVE}><TreasuryDashboard /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/documents">
+          <ProtectedRoute allow={EXECUTIVE}><HQAdminDocuments /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/compliance">
+          <ProtectedRoute allow={EXECUTIVE}><HQAdminCompliance /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/mobility">
+          <ProtectedRoute allow={EXECUTIVE}><HQAdminMobility /></ProtectedRoute>
+        </Route>
 
         {/* ── Treasury Engine — Admin sub-pages ──────────────────────────── */}
-        <Route path="/hq/admin/treasury/ledger"     element={<ProtectedRoute allow={EXECUTIVE}><TreasuryLedger /></ProtectedRoute>} />
-        <Route path="/hq/admin/treasury/allocation" element={<ProtectedRoute allow={EXECUTIVE}><TreasuryAllocation /></ProtectedRoute>} />
-        <Route path="/hq/admin/treasury/risk"       element={<ProtectedRoute allow={EXECUTIVE}><TreasuryRisk /></ProtectedRoute>} />
-        <Route path="/hq/admin/treasury/settlement" element={<ProtectedRoute allow={EXECUTIVE}><TreasurySettlement /></ProtectedRoute>} />
+        <Route path="/hq/admin/treasury/ledger">
+          <ProtectedRoute allow={EXECUTIVE}><TreasuryLedger /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/treasury/allocation">
+          <ProtectedRoute allow={EXECUTIVE}><TreasuryAllocation /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/treasury/risk">
+          <ProtectedRoute allow={EXECUTIVE}><TreasuryRisk /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/admin/treasury/settlement">
+          <ProtectedRoute allow={EXECUTIVE}><TreasurySettlement /></ProtectedRoute>
+        </Route>
 
         {/* ── HQ Back Office (requireStaff = staff | admin | founder) ───── */}
-        <Route path="/hq/backoffice"            element={<ProtectedRoute allow={STAFF_UP}><HQBackofficeDashboard /></ProtectedRoute>} />
-        <Route path="/hq/backoffice/documents"  element={<ProtectedRoute allow={STAFF_UP}><HQBackofficeDocuments /></ProtectedRoute>} />
-        <Route path="/hq/backoffice/intake"     element={<ProtectedRoute allow={STAFF_UP}><HQBackofficeIntake /></ProtectedRoute>} />
-        <Route path="/hq/backoffice/cases"      element={<ProtectedRoute allow={STAFF_UP}><HQBackofficeCases /></ProtectedRoute>} />
-        <Route path="/hq/backoffice/automation" element={<ProtectedRoute allow={STAFF_UP}><HQBackofficeAutomation /></ProtectedRoute>} />
+        <Route path="/hq/backoffice">
+          <ProtectedRoute allow={STAFF_UP}><HQBackofficeDashboard /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/backoffice/documents">
+          <ProtectedRoute allow={STAFF_UP}><HQBackofficeDocuments /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/backoffice/intake">
+          <ProtectedRoute allow={STAFF_UP}><HQBackofficeIntake /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/backoffice/cases">
+          <ProtectedRoute allow={STAFF_UP}><HQBackofficeCases /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/backoffice/automation">
+          <ProtectedRoute allow={STAFF_UP}><HQBackofficeAutomation /></ProtectedRoute>
+        </Route>
 
         {/* ── Treasury Engine — Backoffice sub-pages ─────────────────────── */}
-        <Route path="/hq/backoffice/treasury"            element={<ProtectedRoute allow={STAFF_UP}><BackofficeTreasury /></ProtectedRoute>} />
-        <Route path="/hq/backoffice/treasury/risk"       element={<ProtectedRoute allow={STAFF_UP}><BackofficeRisk /></ProtectedRoute>} />
-        <Route path="/hq/backoffice/treasury/settlement" element={<ProtectedRoute allow={STAFF_UP}><BackofficeSettlement /></ProtectedRoute>} />
+        <Route path="/hq/backoffice/treasury">
+          <ProtectedRoute allow={STAFF_UP}><BackofficeTreasury /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/backoffice/treasury/risk">
+          <ProtectedRoute allow={STAFF_UP}><BackofficeRisk /></ProtectedRoute>
+        </Route>
+        <Route path="/hq/backoffice/treasury/settlement">
+          <ProtectedRoute allow={STAFF_UP}><BackofficeSettlement /></ProtectedRoute>
+        </Route>
 
         {/* ── Catch-all — role-based redirect for any unmatched path ───── */}
-        <Route path="*" element={<RoleRedirect />} />
-      </Routes>
-    </BrowserRouter>
+        <Route><RoleRedirect /></Route>
+      </Switch>
+    </Router>
   );
 }

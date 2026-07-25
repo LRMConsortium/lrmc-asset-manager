@@ -16,8 +16,9 @@ export async function requireApprovedMembership(
   res: Response,
   next: NextFunction,
 ) {
-  // Admins bypass the membership gate entirely.
-  if (req.session?.role === "admin") {
+  // Privileged roles bypass the membership gate entirely.
+  const privileged = ["admin", "founder", "executive", "staff", "hq"];
+  if (req.session?.role && privileged.includes(req.session.role)) {
     return next();
   }
 

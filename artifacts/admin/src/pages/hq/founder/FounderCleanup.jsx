@@ -3,7 +3,7 @@
  * Accessible only to the Founder. Reached via the Founder Command Center.
  */
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 import { apiClient } from "../../../shared/utils/apiClient";
 
 const C = {

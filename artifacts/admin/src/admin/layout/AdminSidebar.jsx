@@ -1,7 +1,7 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 
 export default function AdminSidebar() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
 
   const items = [
     { label: "Members", path: "/admin/control/members" },

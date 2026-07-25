@@ -1,8 +1,8 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import useAuth from "../shared/hooks/useAuth";
 
 export default function InfoPage() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const { login } = useAuth();
 
   const handleAdminLogin = () => {
